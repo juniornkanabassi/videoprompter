@@ -122,6 +122,8 @@ import Speech
       result["speed"] = Int(store.settings.speed.rounded())
       result["camera"] = cameraState
       result["recording"] = recordingState
+      // An --agent-screen copy keeps every window transparent, even after --show; say so rather than look broken.
+      if AgentMode.isOn { result["invisibleWindows"] = true }
       if case .uncertain(let notice) = store.session.state { result["notice"] = notice }
       else if let notice = store.session.anchorNotice { result["notice"] = notice }
       return .ok(result)
