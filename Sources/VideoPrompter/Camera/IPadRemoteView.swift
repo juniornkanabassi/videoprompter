@@ -408,7 +408,11 @@ struct IPadRemoteView: View {
           if state.mode != "Voice" {
             Stepper("\(state.speed) wpm", value: Binding(get: { state.speed }, set: { link.send(.speed($0)) }), in: 20...300, step: 10)
           }
-        }))
+        }),
+        fontWeight: Binding(get: { state.look?.fontWeight ?? "Regular" }, set: { link.send(.look(.init(fontWeight: $0))) }),
+        alignment: Binding(get: { state.look?.alignment ?? "Left" }, set: { link.send(.look(.init(alignment: $0))) }),
+        textColour: Binding(get: { state.look?.textColorHex ?? "#FFFFFF" }, set: { link.send(.look(.init(textColorHex: $0))) }),
+        stageDirections: Binding(get: { state.look?.showCues ?? false }, set: { link.send(.look(.init(showCues: $0))) }))
       if let presets = state.presets, !presets.isEmpty {
         Menu("Reading presets") { ForEach(presets, id: \.self) { name in Button(name) { link.send(.preset(name)) } } }
       }

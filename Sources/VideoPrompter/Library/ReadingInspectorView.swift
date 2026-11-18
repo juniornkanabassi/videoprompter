@@ -228,7 +228,8 @@ struct PresenterTextSettings: View {
           SpeechEngineRow(store: store, session: store.session)
         }
         else { Stepper("\(Int(store.settings.speed)) wpm", value: $store.settings.speed, in: 20...300, step: 10) }
-      }))
+      }), fontWeight: $store.settings.fontWeight, alignment: $store.settings.alignment,
+      textColour: $store.settings.textColorHex, stageDirections: $store.settings.showCues)
   }
 }
 

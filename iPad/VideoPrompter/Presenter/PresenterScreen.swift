@@ -959,7 +959,8 @@ struct PadPresenterTextSettings: View {
         bandOpacity: $store.settings.readingBandOpacity, fonts: ScriptRenderer.presenterFonts,
         readingExtras: AnyView(Group {
           if store.settings.mode != "Voice" { Stepper("\(Int(store.settings.speed)) wpm", value: $store.settings.speed, in: 20...300, step: 10).frame(minHeight: 44) }
-        }))
+        }), fontWeight: $store.settings.fontWeight, alignment: $store.settings.alignment,
+        textColour: $store.settings.textColorHex, stageDirections: $store.settings.showCues)
         .padding(Space.lg)
     }
     .frame(idealWidth: 440, maxWidth: 440, idealHeight: 680, maxHeight: 680)
