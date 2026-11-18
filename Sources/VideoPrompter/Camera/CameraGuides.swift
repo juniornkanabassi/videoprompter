@@ -375,6 +375,21 @@ extension CameraGuides {
 }
 
 extension CameraGuides {
+  /// The framing fields of a Mac update. `centre` is the cross; turning it off also clears the dot, so an older Mac's
+  /// Guides switch still clears whatever centre mark is showing. `sanitise()` clamps the numbers and colour after.
+  mutating func applyFraming(_ update: PadRemote.Guides) {
+    if let value = update.thirds { thirds = value }
+    if let value = update.centre { axes = value; if !value { bullseye = false } }
+    if let value = update.centreDot { bullseye = value; if value { axes = false } }
+    if let value = update.marker {
+      if value == "Off" { marker = nil }
+      else if let preset = CameraAspect.presets.first(where: { $0.label == value }) { marker = preset }
+    }
+    if let value = update.guideColour { colorHex = value }
+    if let value = update.guideStrength { opacity = Double(value) / 100 }
+    if let value = update.shade { shadeOpacity = Double(value) / 100 }
+  }
+
   /// The exposure fields of a Mac update, from outside the trust boundary: numbers are clamped and
   /// unknown names ignored. Order matters for the `didSet` rules: a check ends first, skin before
   /// the zebra band it feeds, and a new check starts last so it records the finished settings.
