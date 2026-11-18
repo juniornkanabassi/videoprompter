@@ -190,14 +190,7 @@ struct IPadRemoteView: View {
         BarToggle(title: "Guides", symbol: "squareshape.split.3x3", isOn: state.guides?.thirds == true || state.guides?.centre == true) {
           let on = state.guides?.thirds != true && state.guides?.centre != true
           link.send(.cameraGuides(.init(thirds: on, centre: false)))
-        }.contextMenu {
-          Toggle("Thirds", isOn: Binding(get: { state.guides?.thirds ?? false }, set: { link.send(.cameraGuides(.init(thirds: $0))) }))
-          Toggle("Centre", isOn: Binding(get: { state.guides?.centre ?? false }, set: { link.send(.cameraGuides(.init(centre: $0))) }))
-          Picker("Frame marker", selection: Binding(get: { state.guides?.marker ?? "Off" }, set: { link.send(.cameraGuides(.init(marker: $0))) })) {
-            Text("Off").tag("Off")
-            ForEach(CameraAspect.presets) { Text($0.label).tag($0.label) }
-          }
-        }
+        }.contextMenu { guidesMenu(state.guides ?? .init()) }
       }
     } options: {
       PresenterTurnControls(mirror: Binding(get: { state.look?.horizontalMirror ?? false }, set: link.setMirror),
@@ -342,6 +335,35 @@ struct IPadRemoteView: View {
           deviceChoice("iPad microphone", onIPad: true, selected: state.voiceSource == "iPad") { link.chooseMicrophone("", onIPad: true) }
         }
       } header: { Label("On " + (state.deviceName ?? "iPad"), systemImage: "ipad") }
+    }
+  }
+  static let guideColours = [("Blue", "#3F8CFF"), ("White", "#FFFFFF"), ("Yellow", "#FFD60A"), ("Red", "#FF453A"), ("Green", "#30D158")]
+  /// The Guides right-click menu. Colour, strength and darkening need an iPad that reports them (iPad 3.1 on);
+  /// an older iPad would ignore them, so they are left out rather than shown doing nothing.
+  @ViewBuilder func guidesMenu(_ guides: PadRemote.Guides) -> some View {
+    let send = { link.send(.cameraGuides($0)) }
+    Toggle("Thirds", isOn: Binding(get: { guides.thirds ?? false }, set: { send(.init(thirds: $0)) }))
+    if guides.guideColour == nil {
+      Toggle("Centre", isOn: Binding(get: { guides.centre ?? false }, set: { send(.init(centre: $0)) }))
+    } else {
+      Picker("Centre", selection: Binding(get: { guides.centreDot == true ? "Dot" : guides.centre == true ? "Cross" : "Off" }, set: {
+        send(.init(centre: $0 == "Cross", centreDot: $0 == "Dot"))
+      })) { ForEach(["Off", "Cross", "Dot"], id: \.self) { Text($0).tag($0) } }
+    }
+    Picker("Frame marker", selection: Binding(get: { guides.marker ?? "Off" }, set: { send(.init(marker: $0)) })) {
+      Text("Off").tag("Off")
+      ForEach(CameraAspect.presets) { Text($0.label).tag($0.label) }
+    }
+    if let colour = guides.guideColour {
+      Picker("Guide colour", selection: Binding(get: { colour.uppercased() }, set: { send(.init(guideColour: $0)) })) {
+        ForEach(Self.guideColours, id: \.1) { Text($0.0).tag($0.1) }
+      }
+      Picker("Guide strength", selection: Binding(get: { guides.guideStrength ?? 85 }, set: { send(.init(guideStrength: $0)) })) {
+        ForEach([25, 50, 75, 85, 100], id: \.self) { Text("\($0)%").tag($0) }
+      }
+      Picker("Darken outside frame", selection: Binding(get: { guides.shade ?? 50 }, set: { send(.init(shade: $0)) })) {
+        ForEach([0, 25, 50, 75], id: \.self) { Text($0 == 0 ? "Off" : "\($0)%").tag($0) }
+      }
     }
   }
   /// Left, Right or Both for the Mac mic voice follow hears, shown only for a mic with more than one channel, as in

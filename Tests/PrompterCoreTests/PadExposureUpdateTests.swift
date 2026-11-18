@@ -65,4 +65,24 @@ final class PadExposureUpdateTests: XCTestCase {
     XCTAssertNil(guides.greyCardCheck)
     XCTAssertEqual(guides, PadRemote.Guides(zebras: true, rotation: 90))
   }
+
+  /// iPad Control's Guides menu: the dot replaces the cross, the Guides switch clears either, and the look is clamped.
+  func testFramingExtrasApplyAndClamp() {
+    var guides = CameraGuides.firstUse
+    guides.applyFraming(.init(centre: true))
+    XCTAssertTrue(guides.axes)
+    guides.applyFraming(.init(centre: false, centreDot: true))
+    XCTAssertEqual([guides.axes, guides.bullseye], [false, true])
+    guides.applyFraming(.init(thirds: true, centre: false))
+    XCTAssertEqual([guides.thirds, guides.axes, guides.bullseye], [true, false, false])
+    guides.applyFraming(.init(marker: "9:16", guideColour: "#ffd60a", guideStrength: 250, shade: -10))
+    guides.sanitise()
+    XCTAssertEqual(guides.marker?.label, "9:16")
+    XCTAssertEqual(guides.colorHex.uppercased(), "#FFD60A")
+    XCTAssertEqual(guides.opacity, 1)
+    XCTAssertEqual(guides.shadeOpacity, 0)
+    guides.applyFraming(.init(guideColour: "not a colour"))
+    guides.sanitise()
+    XCTAssertEqual(guides.colorHex, "#3F8CFF")
+  }
 }

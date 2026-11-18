@@ -81,8 +81,11 @@ extension IPadRemoteView {
   static func replicaGuides(_ state: PadRemote.State, base: CameraGuides = CameraGuides()) -> CameraGuides {
     var guides = base
     guides.thirds = state.guides?.thirds ?? false
-    guides.axes = state.guides?.centre ?? false
-    guides.bullseye = false
+    guides.bullseye = state.guides?.centreDot ?? false
+    guides.axes = (state.guides?.centre ?? false) && !guides.bullseye
+    // An older iPad sends none of these, so the Mac's own look stays.
+    guides.applyFraming(.init(guideColour: state.guides?.guideColour, guideStrength: state.guides?.guideStrength, shade: state.guides?.shade))
+    guides.sanitise()
     guides.marker = CameraAspect.presets.first { $0.label == state.guides?.marker }
     guides.zebras = state.guides?.zebras ?? false
     guides.falseColour = state.guides?.falseColour ?? false
