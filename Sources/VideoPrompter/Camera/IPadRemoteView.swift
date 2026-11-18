@@ -355,21 +355,24 @@ struct IPadRemoteView: View {
       ForEach(CameraAspect.presets) { Text($0.label).tag($0.label) }
     }
     if let colour = guides.guideColour {
-      Picker("Guide colour", selection: Binding(get: { colour.uppercased() }, set: { send(.init(guideColour: $0)) })) {
-        ForEach(Self.guideColours, id: \.1) { Text($0.0).tag($0.1) }
+      // A value set on the iPad's own Settings that is not a step here stays listed (as Custom for a colour).
+      let current = colour.uppercased(), strength = guides.guideStrength ?? 85, shade = guides.shade ?? 50
+      Picker("Guide colour", selection: Binding(get: { current }, set: { send(.init(guideColour: $0)) })) {
+        ForEach(Self.guideColours + (Self.guideColours.contains { $0.1 == current } ? [] : [("Custom", current)]), id: \.1) { Text($0.0).tag($0.1) }
       }
-      Picker("Guide strength", selection: Binding(get: { guides.guideStrength ?? 85 }, set: { send(.init(guideStrength: $0)) })) {
-        ForEach([25, 50, 75, 85, 100], id: \.self) { Text("\($0)%").tag($0) }
+      Picker("Guide strength", selection: Binding(get: { strength }, set: { send(.init(guideStrength: $0)) })) {
+        ForEach(Array(Set([25, 50, 75, 85, 100, strength])).sorted(), id: \.self) { Text("\($0)%").tag($0) }
       }
-      Picker("Darken outside frame", selection: Binding(get: { guides.shade ?? 50 }, set: { send(.init(shade: $0)) })) {
-        ForEach([0, 25, 50, 75], id: \.self) { Text($0 == 0 ? "Off" : "\($0)%").tag($0) }
+      Picker("Darken outside frame", selection: Binding(get: { shade }, set: { send(.init(shade: $0)) })) {
+        ForEach(Array(Set([0, 25, 50, 75, shade])).sorted(), id: \.self) { Text($0 == 0 ? "Off" : "\($0)%").tag($0) }
       }
     }
   }
   /// Left, Right or Both for the Mac mic voice follow hears, shown only for a mic with more than one channel, as in
   /// the Mac presenter's Mic menu.
   @ViewBuilder private func macChannelPicker(_ state: PadRemote.State) -> some View {
-    let mac = state.macStatus ?? link.macStatus
+    // The Mac's own status first: the copy relayed back through the iPad lags a report behind.
+    let mac = link.macStatus.microphones == nil ? state.macStatus ?? link.macStatus : link.macStatus
     if state.voiceSource == "Mac", let id = state.selectedMicrophone,
       let source = (mac.microphones ?? []).first(where: { $0.id == id }), (source.channels ?? 1) > 1 {
       Picker("Channel", selection: Binding(get: { AudioChannel(rawValue: mac.microphoneChannel ?? "") ?? .both },
