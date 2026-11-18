@@ -377,6 +377,13 @@ struct IPadRemoteView: View {
         ForEach(AudioChannel.allCases, id: \.self) { Text($0.rawValue).tag($0) }
       }
     }
+    if state.voiceSource == "Mac" {
+      // The Settings slider's value stays listed when it is not one of these steps.
+      let gain = store.settings.inputGain
+      Picker("Microphone volume", selection: Binding(get: { gain }, set: { link.setMacMicrophoneGain($0) })) {
+        ForEach(Array(Set([0.5, 0.75, 1, 1.5, 2, 3, 4, gain])).sorted(), id: \.self) { Text("\(Int(($0 * 100).rounded()))%").tag($0) }
+      }
+    }
   }
   private func scriptMenu(_ state: PadRemote.State, title: String? = nil) -> some View {
     Menu {
