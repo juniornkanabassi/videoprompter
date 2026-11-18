@@ -36,7 +36,8 @@ entitlements['com.apple.security.cs.disable-library-validation'] = True
 (root / 'check.entitlements').write_bytes(plistlib.dumps(entitlements))
 subprocess.run(['codesign', '--force', '--sign', '-', '--preserve-metadata=flags', '--entitlements', str(root / 'check.entitlements'), str(app)], check=True, timeout=120)
 def bundle_id(bundle): return plistlib.loads((bundle / 'Contents/Info.plist').read_bytes())['CFBundleIdentifier']
-assert bundle_id(supplied) == 'com.juniornkanabassi.VidPrompt' and bundle_id(app) == CHECK_ID, (bundle_id(supplied), bundle_id(app))
+# A release, Alpha, Beta or local development build; the copy above runs under the check identity either way.
+assert bundle_id(supplied).split('.')[:3] == ['com', 'juniornkanabassi', 'VidPrompt'] and bundle_id(app) == CHECK_ID, (bundle_id(supplied), bundle_id(app))
 cli = app / 'Contents/Helpers/videoprompter'
 shim = app / 'Contents/Resources/mcp/videoprompter-mcp.mjs'
 data = args.data_directory.resolve() if args.data_directory else root / 'data'
