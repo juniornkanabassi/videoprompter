@@ -329,6 +329,7 @@ struct IPadRemoteView: View {
           }
         }
       } header: { Label("On this Mac", systemImage: "laptopcomputer") }
+      macChannelPicker(state)
       Divider()
       Section {
         if let microphones = state.localMicrophones, !microphones.isEmpty {
@@ -341,6 +342,18 @@ struct IPadRemoteView: View {
           deviceChoice("iPad microphone", onIPad: true, selected: state.voiceSource == "iPad") { link.chooseMicrophone("", onIPad: true) }
         }
       } header: { Label("On " + (state.deviceName ?? "iPad"), systemImage: "ipad") }
+    }
+  }
+  /// Left, Right or Both for the Mac mic voice follow hears, shown only for a mic with more than one channel, as in
+  /// the Mac presenter's Mic menu.
+  @ViewBuilder private func macChannelPicker(_ state: PadRemote.State) -> some View {
+    let mac = state.macStatus ?? link.macStatus
+    if state.voiceSource == "Mac", let id = state.selectedMicrophone,
+      let source = (mac.microphones ?? []).first(where: { $0.id == id }), (source.channels ?? 1) > 1 {
+      Picker("Channel", selection: Binding(get: { AudioChannel(rawValue: mac.microphoneChannel ?? "") ?? .both },
+        set: { link.setMacMicrophoneChannel($0) })) {
+        ForEach(AudioChannel.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+      }
     }
   }
   private func scriptMenu(_ state: PadRemote.State, title: String? = nil) -> some View {

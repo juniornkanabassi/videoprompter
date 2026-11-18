@@ -247,6 +247,9 @@ import VideoToolbox
     } catch { setupMeter.reset() }
   }
 
+  /// iPad Control's Channel menu: the same path the iPad's own request takes, so the relay and meter follow at once.
+  func setMacMicrophoneChannel(_ channel: AudioChannel) { receive(.microphoneChannel(channel.rawValue)) }
+
   private func receive(_ command: PadRemote.Command) {
     switch command {
     case .cameraGuides(let update):
