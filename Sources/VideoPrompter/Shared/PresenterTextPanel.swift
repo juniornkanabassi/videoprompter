@@ -14,6 +14,12 @@ struct PresenterTextPanel: View {
   @Binding var bandOpacity: Double
   let fonts: [String]
   var readingExtras = AnyView(EmptyView())
+  /// The style rows the Settings page has (weight, alignment, colour, stage directions); a host without them passes nil.
+  var fontWeight: Binding<String>?
+  var alignment: Binding<String>?
+  var textColour: Binding<String>?
+  var stageDirections: Binding<Bool>?
+  static let textColours = [("White", "#FFFFFF"), ("Yellow", "#FFD60A"), ("Green", "#30D158"), ("Cyan", "#64D2FF")]
 
   #if os(iOS)
   private let target: CGFloat = 44
@@ -57,6 +63,10 @@ struct PresenterTextPanel: View {
         }
         preview
       }
+      if fontWeight != nil || alignment != nil || textColour != nil || stageDirections != nil {
+        Divider()
+        section("STYLE") { styleRows }
+      }
       Divider()
       section("LAYOUT") {
         row("Margins", symbol: "arrow.left.and.right", value: $textWidth, range: InputValidation.textWidth.range,
@@ -75,6 +85,33 @@ struct PresenterTextPanel: View {
       }
     }
     .tint(AlphaStyle.accent)
+  }
+
+  @ViewBuilder private var styleRows: some View {
+    if let fontWeight {
+      HStack { symbol("bold", title: "Weight"); choice("Weight", fontWeight, [("Regular", "Regular"), ("Bold", "Bold")]) }
+    }
+    if let alignment {
+      HStack { symbol("text.alignleft", title: "Alignment"); choice("Alignment", alignment, [("Left", "Left"), ("Centre", "Center"), ("Right", "Right")]) }
+    }
+    if let textColour {
+      // A colour chosen in Settings that is not one of these stays, listed as Custom.
+      let current = textColour.wrappedValue.uppercased()
+      let options = Self.textColours + (Self.textColours.contains { $0.1 == current } ? [] : [("Custom", current)])
+      HStack {
+        symbol("paintpalette", title: "Text colour")
+        Picker("Text colour", selection: Binding(get: { current }, set: { textColour.wrappedValue = $0 })) {
+          ForEach(options, id: \.1) { Text($0.0).tag($0.1) }
+        }.frame(minHeight: target)
+      }
+    }
+    if let stageDirections {
+      Toggle(isOn: stageDirections) { Label("Show stage directions", systemImage: "theatermasks") }.frame(minHeight: target)
+    }
+  }
+  private func choice(_ title: String, _ value: Binding<String>, _ options: [(String, String)]) -> some View {
+    Picker(title, selection: value) { ForEach(options, id: \.1) { Text($0.0).tag($0.1) } }
+      .pickerStyle(.segmented).frame(minHeight: target)
   }
 
   static func marginLabel(_ width: Double) -> String {
