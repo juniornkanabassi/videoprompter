@@ -4,7 +4,7 @@ import pathlib
 import plistlib
 import subprocess
 
-LAUNCHER = pathlib.Path('/Users/junior.nkanabassi/Documents/JuniorOS/02 Projects/Development/Outputs/2026-11-06 Video Prompter design council/launch-hidden.sh')
+LAUNCHER = pathlib.Path('/Users/junior.nkanabassi/JuniorOS/02 Projects/Development/Outputs/2026-11-06 Video Prompter design council/launch-hidden.sh')
 REAL_ID = 'com.juniornkanabassi.VidPrompt'
 
 

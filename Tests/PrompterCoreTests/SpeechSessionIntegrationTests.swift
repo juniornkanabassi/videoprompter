@@ -145,9 +145,9 @@ final class SpeechSessionIntegrationTests: XCTestCase {
   }
 
   /// The opt-in replays read recordings kept outside the repository, under VIDEOPROMPTER_JUNIOROS
-  /// (default ~/Documents/JuniorOS).
+  /// (default ~/JuniorOS).
   private let juniorOS = ProcessInfo.processInfo.environment["VIDEOPROMPTER_JUNIOROS"].map { URL(fileURLWithPath: $0) }
-    ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Documents/JuniorOS")
+    ?? FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("JuniorOS")
   private var researchFolder: URL { juniorOS.appendingPathComponent("05 Other/Codex Workspace/JuniorPrompter-research-20260905") }
   private var acceptanceInputs: URL { juniorOS.appendingPathComponent("02 Projects/Development/Video Prompter/00 Project State/Acceptance inputs") }
 
