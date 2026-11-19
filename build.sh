@@ -1,5 +1,6 @@
 #!/bin/zsh
 set -euo pipefail
+CHANNEL_ICON="$(zsh "$(cd "$(dirname "$0")" && pwd)/Scripts/channel-icon.sh")"
 ROOT="${0:A:h}"
 source "$ROOT/env.sh"
 BUILD_ROOT="${VIDEOPROMPTER_BUILD_ROOT:-/private/tmp/VideoPrompter-release-cache}"
@@ -57,7 +58,7 @@ fi
 cp "$ROOT/LICENSE" "$APP/Contents/Resources/LICENSE"
 cp -R "$ROOT/Resources/SpeechLicences" "$APP/Contents/Resources/SpeechLicences"
 # Everything taken from the source tree is copied before the commit is stamped below.
-if [[ -f "$ROOT/Resources/AppIcon/$ICON.icns" ]]; then cp "$ROOT/Resources/AppIcon/$ICON.icns" "$APP/Contents/Resources/AppIcon.icns"; fi
+cp "$CHANNEL_ICON" "$APP/Contents/Resources/AppIcon.icns"
 if [[ -d "$ROOT/Resources/SkinTones" ]]; then cp -R "$ROOT/Resources/SkinTones" "$APP/Contents/Resources/SkinTones"; fi
 if [[ -d "$ROOT/Resources/Fonts" ]]; then cp -R "$ROOT/Resources/Fonts" "$APP/Contents/Resources/Fonts"; fi
 ENTITLEMENTS="$WORK/Entitlements.plist"   # signed from this copy, so a later edit to the source cannot reach the app
