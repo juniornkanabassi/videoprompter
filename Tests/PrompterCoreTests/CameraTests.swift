@@ -32,6 +32,23 @@ final class CameraTests: XCTestCase {
     XCTAssertNil(CameraModel.resolve("uid-obs", in: []))
   }
 
+  func testThePreviewOnlyUsesTheSavedDeckLinkWhileItIsPresent() {
+    let model = CameraModel(defaults: defaults())
+    let camera = CameraDevice(uid: "89:0ca06470:00000000:Video", name: "Blackmagic Cam A")
+    model.selectedUID = camera.uid
+    model.guides.thirds = true
+    model.refreshDevices([camera])
+    XCTAssertEqual(model.connectedSelectedUID, camera.uid)
+
+    model.refreshDevices(cameras)
+    XCTAssertNil(model.connectedSelectedUID)
+    XCTAssertEqual(model.selectedUID, camera.uid)
+
+    model.refreshDevices(cameras + [camera])
+    XCTAssertEqual(model.connectedSelectedUID, camera.uid)
+    XCTAssertTrue(model.guides.thirds)
+  }
+
   func testChoicesSurviveTheWindowClosing() {
     let store = defaults()
     let model = CameraModel(defaults: store)

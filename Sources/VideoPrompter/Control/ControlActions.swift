@@ -362,7 +362,6 @@ import Speech
       var value = cameraState
       value["cameras"] = camera.devices.map { device -> [String: Any] in ["id": device.uid, "name": device.name, "selected": device.uid == camera.selectedUID] }
       value["access"] = Self.access(AVCaptureDevice.authorizationStatus(for: .video))
-      value["backAfterDriverRestart"] = camera.returnedAfterRestart
       return .ok(value)
     case "camera_select":
       if let error = Self.cameraChangeError(recording: recorder.isRecording, busy: recorder.isBusy) { return error }
@@ -741,7 +740,9 @@ import Speech
   private var cameraState: [String: Any] {
     let selected = camera.selectedUID.map { uid in ["id": uid, "name": camera.devices.first { $0.uid == uid }?.name ?? uid] }
     return ["view": cameraView, "selected": selected as Any? ?? NSNull(), "mirror": on(camera.mirrored),
-            "rotation": camera.guides.automaticRotation ? "auto" : String(camera.guides.rotation.rawValue), "guides": guidesSnapshot]
+            "rotation": camera.guides.automaticRotation ? "auto" : String(camera.guides.rotation.rawValue), "guides": guidesSnapshot,
+            "selectedDevicePresent": camera.connectedSelectedUID != nil,
+            "backAfterDriverRestart": camera.returnedAfterRestart]
   }
   private var guidesSnapshot: [String: Any] {
     let g = camera.guides

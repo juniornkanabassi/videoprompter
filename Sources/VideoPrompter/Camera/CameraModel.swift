@@ -49,6 +49,7 @@ enum PresenterDisplayMode: String, Codable, CaseIterable, Identifiable {
       guard !recordingLocked, newValue != storedSelectedUID else { return }
       let transferringGuides = pendingGuides != nil && newValue != nil
       storedSelectedUID = newValue
+      returnedAfterRestart = false
       framingGuidesBypassed = false
       if let pendingGuides, newValue != nil {
         self.pendingGuides = nil
@@ -375,7 +376,12 @@ enum PresenterDisplayMode: String, Codable, CaseIterable, Identifiable {
     returnCheck = Task { [weak self] in
       var delay = 3.0
       while !Task.isCancelled, let uid = self?.selectedUID, self?.devices.contains(where: { $0.uid == uid }) == false {
-        if await Self.freshProcessLists(uid, executable: executable) { self?.returnedAfterRestart = true; break }
+        if await Self.freshProcessLists(uid, executable: executable),
+          self?.selectedUID == uid, self?.connectedSelectedUID == nil
+        {
+          self?.returnedAfterRestart = true
+          break
+        }
         try? await Task.sleep(for: .seconds(delay))
         delay = min(60, delay * 1.5)
       }
@@ -410,12 +416,23 @@ enum PresenterDisplayMode: String, Codable, CaseIterable, Identifiable {
     NSApp.terminate(nil)
   }
 
+  /// The shared preview releases its old input when the driver drops the device. The saved choice
+  /// and its guides stay intact so that a returned device with the same ID can be attached again.
+  var connectedSelectedUID: String? {
+    guard let selectedUID, devices.contains(where: { $0.uid == selectedUID }) else { return nil }
+    return selectedUID
+  }
+
   /// Inventory only: validating a setup must not select a camera or open capture.
-  func refreshDevices() {
-    let next = Self.discovered().map { device in var d = device; d.nickname = nicknames[d.uid]; return d }
+  func refreshDevices(_ discovered: [CameraDevice] = CameraModel.discovered()) {
+    let next = discovered.map { device in var d = device; d.nickname = nicknames[d.uid]; return d }
     // Reassigning an unchanged list would still redraw every view that shows a camera.
     if next != devices { devices = next }
-    if let selectedUID, !devices.contains(where: { $0.uid == selectedUID }) { watchForReturnedCamera() }
+    if connectedSelectedUID == nil {
+      if selectedUID != nil { watchForReturnedCamera() }
+    } else if returnedAfterRestart {
+      returnedAfterRestart = false
+    }
   }
 
   func refresh() {
