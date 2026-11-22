@@ -393,6 +393,7 @@ struct FormattedMarkdownEditModel {
       output.addAttribute(.font, value: NSFontManager.shared.convert(bold, toSize: fontSize * 1.35), range: range)
     }
     output.addAttribute(.foregroundColor, value: typography.textColor, range: full)
+    if let shadow = typography.shadow { output.addAttribute(.shadow, value: shadow, range: full) }
     if typography.lineSpacing > 0 || typography.paragraphSpacing > 0 || typography.alignment != .left {
       let paragraph = NSMutableParagraphStyle()
       paragraph.lineSpacing = typography.lineSpacing

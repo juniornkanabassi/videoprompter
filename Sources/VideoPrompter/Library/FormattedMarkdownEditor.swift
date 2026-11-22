@@ -15,6 +15,24 @@ struct EditorTypography {
   var horizontalInset: Double = 0
   var alignment: NSTextAlignment = .left
   var bold = false
+  /// The soft dark halo the reading view puts round its words over the camera; editing over the
+  /// same picture uses the same one, so the words read the same.
+  var shadow: NSShadow? = nil
+
+  static let readingHalo: NSShadow = {
+    let halo = NSShadow()
+    halo.shadowColor = NSColor.black.withAlphaComponent(0.6)
+    halo.shadowBlurRadius = 6
+    halo.shadowOffset = .zero
+    return halo
+  }()
+
+  /// The library editor: the presenter's weight, line spacing and paragraph spacing, scaled to the
+  /// editor's own text size, so a blank line in the file is a real paragraph gap here as there.
+  static func library(settings: PrompterSettings, fontSize: Double, horizontalInset: Double = 0) -> EditorTypography {
+    EditorTypography(lineSpacing: fontSize * settings.lineSpacing, paragraphSpacing: fontSize * settings.paragraphSpacing,
+      horizontalInset: horizontalInset, bold: settings.fontWeight == "Bold")
+  }
 }
 
 private final class FormattingTextView: NSTextView {
@@ -240,6 +258,7 @@ struct FormattedMarkdownEditor: NSViewRepresentable {
         || self.typography.paragraphSpacing != typography.paragraphSpacing
         || self.typography.alignment != typography.alignment
         || self.typography.bold != typography.bold
+        || self.typography.shadow !== typography.shadow
       self.fontName = fontName
       self.fontSize = fontSize
       self.typography = typography
@@ -485,7 +504,9 @@ struct FormattedMarkdownEditor: NSViewRepresentable {
     private func applyEmptyTypingAttributes(to view: NSTextView) {
       guard view.string.isEmpty else { return }
       let font = FormattedMarkdownEditModel.font(name: fontName, size: fontSize)
-      view.typingAttributes = [.font: typography.bold ? NSFontManager.shared.convert(font, toHaveTrait: .boldFontMask) : font, .foregroundColor: typography.textColor]
+      var attributes: [NSAttributedString.Key: Any] = [.font: typography.bold ? NSFontManager.shared.convert(font, toHaveTrait: .boldFontMask) : font, .foregroundColor: typography.textColor]
+      if let shadow = typography.shadow { attributes[.shadow] = shadow }
+      view.typingAttributes = attributes
     }
 
     private func reconcileAttributes(in view: NSTextView, rendered: NSAttributedString) {
