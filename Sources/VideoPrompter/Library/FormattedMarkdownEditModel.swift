@@ -110,7 +110,9 @@ struct FormattedMarkdownEditModel {
         }
         // A list line keeps its first marker as written and only the rest is Markdown, so a
         // second number ("3. 2020. A year") stays text instead of becoming a nested list.
-        let marker = block.kind == .listItem ? Self.listMarker(in: raw) : nil
+        // A paragraph's or quote's later line that starts like a list ("Intro.\n1. one", after Backspace on the
+        // blank line between them) keeps its marker visible too, instead of losing it to a list parse.
+        let marker = block.kind == .listItem || (index > 0 && !isCallout) ? Self.listMarker(in: raw) : nil
         // A callout hides its `> ` prefixes and `[!type]` marker, as Obsidian does.
         let hidden = isCallout ? Self.calloutPrefix(in: raw, first: index == 0) : 0
         let text = marker.map { (raw as NSString).substring(from: NSMaxRange($0.sourceRange)) }
@@ -481,6 +483,11 @@ struct FormattedMarkdownEditModel {
     // would leave its delimiters behind (`****`, `[](url)`), so those go too. Each try is accepted
     // only when the re-rendered text is exactly what was asked for.
     guard visibleRange.length > 0, let first = runs.first, let last = runs.last else { return attempt(runs) }
+    // Deleting only line breaks (Backspace on a blank line) removes only those line breaks from the file.
+    // The fallbacks below could also take a hidden code fence with them and still render the same text.
+    if replacement.isEmpty, (renderedSource.string as NSString).substring(with: visibleRange).allSatisfy({ $0 == "\n" }) {
+      return attempt(runs)
+    }
     // One character (Backspace, Delete) is the common case, and needs none of the fallbacks.
     if visibleRange.length == 1, let next = attempt(runs) { return next }
     let claimed = Set(sourceOffsets.compactMap { $0 })
