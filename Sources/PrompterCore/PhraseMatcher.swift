@@ -334,18 +334,67 @@ public struct PhraseMatcher: Sendable {
   }
 }
 
+/// Whole-script recovery takes an exact, unique passage with several distinct words that are
+/// uncommon in this script. Ordinary continuation still uses the local matcher.
+private struct PassageIndex: Sendable {
+  let words: [String]
+  let positions: [String: [Int]]
+
+  init(_ script: [DocumentToken]) {
+    let words = script.map(\.normalised)
+    self.words = words
+    positions = Dictionary(grouping: words.indices, by: { words[$0] })
+  }
+
+  func recover(_ fresh: ArraySlice<String>, from current: Int, allowsBackward: Bool,
+    common: Set<String>) -> PhraseMatch?
+  {
+    let longest = min(12, fresh.count)
+    guard longest >= 6 else { return nil }
+    for length in stride(from: longest, through: 6, by: -1) {
+      let phrase = fresh.suffix(length)
+      let distinct = Set(phrase.filter {
+        $0.count > 2 && !common.contains($0) && !$0.contains(where: \.isNumber)
+      })
+      let weight = distinct.reduce(0.0) { sum, word in
+        sum + 1 / Double(positions[word]?.count ?? 1)
+      }
+      guard weight >= 2.5, let first = phrase.first else { continue }
+
+      var start: Int?
+      for index in positions[first] ?? [] where words[index...].starts(with: phrase) {
+        if start != nil { return nil }
+        start = index
+      }
+      guard let start else { continue }
+      let end = start + length - 1
+      // A nearby echo can be the tail of the current sentence, including an ad-lib at the end.
+      if current - end >= 8, allowsBackward {
+        return .init(tokenIndex: end, score: 1, direction: .backward)
+      }
+      if start > current + 8 {
+        return .init(tokenIndex: end, score: 1, direction: .forward)
+      }
+      return nil
+    }
+    return nil
+  }
+}
+
 public struct RecognitionUpdate: Equatable, Sendable {
   public enum Status: Equatable, Sendable {
     case advanced, held, staleGeneration, duplicateRevision
   }
   public var status: Status
   public var tokenIndex: Int
+  public internal(set) var recoveredPassage = false
 }
 public struct RecognitionTracker: Sendable {
   private struct Revision: Sendable {
     var words: [String]
     var isFinal: Bool
     var advanced: Bool
+    var creditedWords = 0
   }
   public private(set) var generation: UInt64
   public private(set) var tokenIndex: Int
@@ -357,6 +406,7 @@ public struct RecognitionTracker: Sendable {
   private var minimumSeekAudioStart: TimeInterval?
   private var acceptedAudio: [ClosedRange<TimeInterval>] = []
   private var matcher: PhraseMatcher
+  private var passageIndex: (script: [DocumentToken], index: PassageIndex)?
   /// `HeardWordList.scriptWords` for the last script seen. Same-storage arrays compare in O(1), so
   /// a caller passing one cached token array never refolds the whole script per result.
   private var scriptWordsCache: (script: [DocumentToken], words: Set<String>)?
@@ -396,7 +446,7 @@ public struct RecognitionTracker: Sendable {
     -> RecognitionUpdate
   {
     guard !events.isEmpty else { return .init(status: .held, tokenIndex: tokenIndex) }
-    var candidates: [(RecognitionEvent, PhraseMatch)] = []
+    var candidates: [(event: RecognitionEvent, match: PhraseMatch, recovery: Bool)] = []
     var sawFresh = false
     var scriptWords: Set<String> = []
     if matcher.heardWords != nil {
@@ -451,24 +501,41 @@ public struct RecognitionTracker: Sendable {
       wordsToMatch = Array(wordsToMatch.suffix(max(matcher.runStarts, matcher.forwardEvidenceLimit) + 8))
       let appendedWords = old.flatMap { words.starts(with: $0.words) ? Array(words.dropFirst($0.words.count)) : nil }
       let appended = appendedWords.map { $0.count >= matcher.minimumBackwardTokens } ?? false
-      revisions[key] = .init(words: words, isFinal: event.isFinal, advanced: old?.advanced ?? false)
+      let credited = old?.creditedWords ?? 0
+      revisions[key] = .init(words: words, isFinal: event.isFinal, advanced: old?.advanced ?? false, creditedWords: credited)
       sawFresh = true
-      if let match = matcher.match(recognised: wordsToMatch, script: script, currentIndex: tokenIndex),
+      let ordinary = matcher.match(recognised: wordsToMatch, script: script, currentIndex: tokenIndex)
+      let ordinaryMatch: PhraseMatch? = if let match = ordinary,
         !(match.direction == .backward && (!allowsBackward || old?.advanced == true && !appended))
           && !(match.direction == .forward && old?.advanced == true
             && appendedWords?.isEmpty == false
             && appendedWords?.allSatisfy { matcher.common.contains($0) } == true
             && match.tokenIndex - tokenIndex > (appendedWords?.count ?? 0))
       {
-        candidates.append((event, match))
+        match
+      } else {
+        nil
+      }
+      if let ordinaryMatch { candidates.append((event, ordinaryMatch, false)) }
+      // Search newly spoken words since this revision last moved the reader. A cumulative
+      // transcript can grow one word at a time, so the previous callback is too recent a baseline.
+      // Keep the high-water mark through revisions that shorten or rewrite the same audio.
+      let freshCount = min(max(0, words.count - credited), wordsToMatch.count)
+      if (ordinaryMatch == nil || ordinaryMatch?.tokenIndex == tokenIndex), freshCount >= 6 {
+        if passageIndex?.script != script { passageIndex = (script, PassageIndex(script)) }
+        if let recovered = passageIndex?.index.recover(wordsToMatch.suffix(freshCount), from: tokenIndex,
+          allowsBackward: allowsBackward, common: matcher.common)
+        {
+          candidates.append((event, recovered, true))
+        }
       }
       if let extended = matcher.forwardExtension(
         words: wordsToMatch, script: script, currentIndex: tokenIndex)
       {
-        candidates.append((event, extended))
+        candidates.append((event, extended, false))
       }
       if let onset = matcher.onsetCredit(words: wordsToMatch, script: script, currentIndex: tokenIndex) {
-        candidates.append((event, onset))
+        candidates.append((event, onset, false))
       }
     }
     guard events.contains(where: { $0.generation == generation }) else {
@@ -476,15 +543,13 @@ public struct RecognitionTracker: Sendable {
     }
     guard sawFresh else { return .init(status: .duplicateRevision, tokenIndex: tokenIndex) }
     candidates.sort {
-      $0.1.score == $1.1.score ? $0.1.tokenIndex > $1.1.tokenIndex : $0.1.score > $1.1.score
+      if $0.recovery != $1.recovery { return $0.recovery }
+      return $0.match.score == $1.match.score
+        ? $0.match.tokenIndex > $1.match.tokenIndex : $0.match.score > $1.match.score
     }
     guard let winner = candidates.first else { return .init(status: .held, tokenIndex: tokenIndex) }
-    if winner.1.direction == .forward && winner.1.tokenIndex > tokenIndex {
-      let key = "\(winner.0.localeIdentifier)|\(winner.0.replacementID)"
-      revisions[key]?.advanced = true
-    }
-    if winner.0.audioEnd > winner.0.audioStart {
-      let range = winner.0.audioStart...winner.0.audioEnd
+    if winner.event.audioEnd > winner.event.audioStart {
+      let range = winner.event.audioStart...winner.event.audioEnd
       if acceptedAudio.contains(where: { existing in
         let overlap = max(
           0, min(existing.upperBound, range.upperBound) - max(existing.lowerBound, range.lowerBound)
@@ -495,9 +560,17 @@ public struct RecognitionTracker: Sendable {
       }) {
         return .init(status: .duplicateRevision, tokenIndex: tokenIndex)
       }
-      if winner.0.isFinal { acceptedAudio.append(range) }
+      if winner.event.isFinal { acceptedAudio.append(range) }
     }
-    tokenIndex = winner.1.tokenIndex
-    return .init(status: .advanced, tokenIndex: tokenIndex)
+    if winner.match.tokenIndex != tokenIndex {
+      let key = "\(winner.event.localeIdentifier)|\(winner.event.replacementID)"
+      if var revision = revisions[key] {
+        revision.advanced = true
+        revision.creditedWords = max(revision.creditedWords, revision.words.count)
+        revisions[key] = revision
+      }
+    }
+    tokenIndex = winner.match.tokenIndex
+    return .init(status: .advanced, tokenIndex: tokenIndex, recoveredPassage: winner.recovery)
   }
 }

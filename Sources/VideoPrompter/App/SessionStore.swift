@@ -701,15 +701,17 @@ final class SessionStore: ObservableObject {
           source != candidate.source && vote.position == update.tokenIndex
             && abs(vote.audioEnd - event.audioEnd) <= 1
         }
-        if candidate.publishesPosition, agreed || !candidate.requiresRewindAgreement {
+        if candidate.publishesPosition, agreed || update.recoveredPassage || !candidate.requiresRewindAgreement {
           rewindVotes.removeAll()
           pairedAudioFrontier = event.audioEnd
           rewindAudioFloor = event.audioEnd
+          if update.recoveredPassage { reanchorCompetingTrackers(at: update.tokenIndex, after: event.audioEnd, excluding: candidate.source) }
           advance(toConfirmed: update.tokenIndex, old: old)
         }
       } else if candidate.publishesPosition, update.status == .advanced, update.tokenIndex > old {
         rewindVotes.removeAll()
         pairedAudioFrontier = max(pairedAudioFrontier, event.audioEnd)
+        if update.recoveredPassage { reanchorCompetingTrackers(at: update.tokenIndex, after: event.audioEnd, excluding: candidate.source) }
         advance(toConfirmed: update.tokenIndex, old: old)
       }
       return
@@ -725,7 +727,7 @@ final class SessionStore: ObservableObject {
       let current = tracker
       tracker = pending.tracker
       pendingSpeechCandidate = nil
-      let update = tracker.consumeCandidates([pending.event, event], script: tokens)
+      let update = tracker.consumeCandidates([pending.event, event], script: tokens, allowsBackward: settings.allowsBackwardVoiceTracking)
       // The first final was already accepted. Its sibling may improve that result, but a held or
       // weaker replay must not replace the accepted tracker or turn the session uncertain.
       guard update.status == .advanced, update.tokenIndex >= old else {
@@ -737,9 +739,18 @@ final class SessionStore: ObservableObject {
     }
     let old = lastConfirmedTokenIndex ?? (tokenIndex - 1)
     let trackerBeforeMatch = tracker
-    let update = tracker.consume(event, script: tokens)
+    let update = tracker.consume(event, script: tokens, allowsBackward: settings.allowsBackwardVoiceTracking)
     pendingSpeechCandidate = candidate.isFinal ? (event, trackerBeforeMatch) : nil
     applySpeechUpdate(update, old: old, trackerBeforeMatch: trackerBeforeMatch)
+  }
+
+  /// A slower recogniser can still be extending its hypothesis for the abandoned passage.
+  private func reanchorCompetingTrackers(at index: Int, after audioEnd: TimeInterval, excluding source: String) {
+    rewindAudioFloor = max(rewindAudioFloor, audioEnd)
+    tracker.reanchor(to: index, minimumAudioStart: audioEnd)
+    for other in pairedTrackers.keys where other != source {
+      pairedTrackers[other]?.reanchor(to: index, minimumAudioStart: audioEnd)
+    }
   }
 
   private func overlapping(_ lhs: RecognitionEvent, _ rhs: RecognitionEvent) -> Bool {
