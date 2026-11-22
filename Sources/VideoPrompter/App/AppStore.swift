@@ -65,7 +65,11 @@ private enum PresenterSaveError: LocalizedError {
   @Published var presets: [PrompterSettings] = [] { didSet { persistSettings() } }
   @Published var sourceFontName = "Lexend Deca" { didSet { persistSettings() } }
   @Published var sourceFontSize = 17.0 { didSet { let safe = InputValidation.editorSize.repair(sourceFontSize); if sourceFontSize != safe { sourceFontSize = safe }; persistSettings() } }
-  @Published var previewFontName = "Lexend Deca" { didSet { persistSettings() } }
+  /// Empty follows the presenter's font; see `editorFontName`.
+  @Published var previewFontName = "" { didSet { persistSettings() } }
+  /// The library editor's text column, in ems of its text size; nil fills the pane.
+  @Published var editorColumnEms: Double? = nil { didSet { persistSettings() } }
+  var editorFontName: String { previewFontName.isEmpty ? settings.fontName : previewFontName }
   @Published var previewFontSize = 18.0 { didSet { let safe = InputValidation.editorSize.repair(previewFontSize); if previewFontSize != safe { previewFontSize = safe }; persistSettings() } }
   /// View > Zoom In, Zoom Out and Actual Size: the whole library window and the presenter's controls.
   @Published var uiZoom = 1.0 { didSet { let safe = InputValidation.zoom.repair(uiZoom); if uiZoom != safe { uiZoom = safe }; persistSettings() } }
@@ -206,6 +210,7 @@ private enum PresenterSaveError: LocalizedError {
       sourceFontSize = InputValidation.editorSize.repair(savedTypography.sourceFontSize)
       previewFontName = savedTypography.previewFontName
       previewFontSize = InputValidation.editorSize.repair(savedTypography.previewFontSize)
+      editorColumnEms = savedTypography.editorColumnEms
     }
     if let savedSettings { settings = savedSettings }
     else { settings.audioDeviceUID = AVCaptureDevice.default(for: .audio)?.uniqueID }
@@ -916,7 +921,7 @@ private enum PresenterSaveError: LocalizedError {
       settings: settings, presets: presets,
       typography: EditorTypographyPreferences(
         sourceFontName: sourceFontName, sourceFontSize: sourceFontSize,
-        previewFontName: previewFontName, previewFontSize: previewFontSize),
+        previewFontName: previewFontName, previewFontSize: previewFontSize, editorColumnEms: editorColumnEms),
       uiZoom: uiZoom, simpleInterface: simpleInterface))
   }
 

@@ -6,7 +6,7 @@ struct EditorTextControls: View {
   var showsReadingLink = false
   @Environment(\.openSettings) private var openSettings
   var body: some View {
-    ReadingChoice(title: "Editor font", values: AvailableFonts.editor, names: AvailableFonts.editor,
+    ReadingChoice(title: "Editor font", values: [""] + AvailableFonts.editor, names: ["Same as presenter"] + AvailableFonts.editor,
       selection: $store.previewFontName, zoom: store.uiZoom)
     VStack(alignment: .leading, spacing: Space.xs) {
       Text("Editor text size")
