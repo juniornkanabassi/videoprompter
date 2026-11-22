@@ -13,7 +13,9 @@ struct CameraPreview: NSViewRepresentable {
   func updateNSView(_ view: CameraStageView, context: Context) {
     var guides = guidesOverride ?? (presenter ? model.previewGuides : model.monitorGuides)
     if hidesExposureAids { guides.zebras = false; guides.falseColour = false }
-    view.apply(uid: model.connectedSelectedUID, guides: guides, mirrored: model.mirrored)
+    // The recorder owns input teardown while a take is active.
+    let uid = model.recordingLocked ? model.selectedUID : model.connectedSelectedUID
+    view.apply(uid: uid, guides: guides, mirrored: model.mirrored)
   }
   static func dismantleNSView(_ view: CameraStageView, coordinator: ()) { view.stop() }
 }
