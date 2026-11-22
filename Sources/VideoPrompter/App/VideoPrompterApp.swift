@@ -39,7 +39,7 @@ enum ScriptShortcuts {
     if !Headless.shared.active { NSApplication.shared.setActivationPolicy(AgentMode.isOn ? .accessory : .regular) }
     Headless.shared.start()
     if AgentMode.isOn { NSWindow.keepEveryWindowInvisible() }
-    Headless.shared.canQuit = { !CameraRecorder.shared.isRecording && !CameraRecorder.shared.isBusy }
+    Headless.shared.canQuit = { !CameraRecorder.shared.isRecording && !CameraRecorder.shared.isBusy && !LumixCamera.shared.isRecording && !LumixCamera.shared.isSwitching }
     Updates.shared.start()
   }
   var body: some Scene {

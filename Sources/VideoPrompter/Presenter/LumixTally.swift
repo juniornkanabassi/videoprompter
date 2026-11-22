@@ -11,15 +11,15 @@ struct LumixTallyOverlay: View {
       ZStack(alignment: .topTrailing) {
         Rectangle().strokeBorder(Color.red, lineWidth: 10 * zoom)
         TimelineView(.periodic(from: .now, by: 1)) { context in
-          HStack(spacing: 8 * zoom) {
-            Circle().fill(.white).frame(width: 14 * zoom, height: 14 * zoom)
+          HStack(spacing: Space.sm * zoom) {
+            Circle().fill(.white).frame(width: 12 * zoom, height: 12 * zoom)
             Text("REC " + Self.elapsed(since: lumix.recordingSince, now: context.date))
               .font(.system(size: 22 * zoom, weight: .bold).monospacedDigit())
           }
           .foregroundStyle(.white)
-          .padding(.horizontal, 14 * zoom).padding(.vertical, 8 * zoom)
+          .padding(.horizontal, Space.md * zoom).padding(.vertical, Space.sm * zoom)
           .background(Color.red, in: Capsule())
-          .padding(22 * zoom)
+          .padding(Space.xxl * zoom)
         }
       }
       .allowsHitTesting(false)
@@ -40,7 +40,7 @@ struct LumixBarControl: View {
   @State private var notice: String?
   var body: some View {
     BarDeviceControl(title: lumix.isRecording ? "Stop" : "Rec", onSymbol: lumix.isRecording ? "stop.fill" : "record.circle", offSymbol: "record.circle",
-      isOn: true, snug: snug,
+      isOn: true, snug: snug, isEnabled: !lumix.isSwitching, isToggle: false,
       toggleHelp: lumix.isRecording ? "Stop recording on \(lumix.name ?? "the camera")" : "Record on \(lumix.name ?? "the camera")'s card",
       menuLabel: "Camera settings", menuValue: summary, toggle: toggle) {
       Text(lumix.name ?? "LUMIX")

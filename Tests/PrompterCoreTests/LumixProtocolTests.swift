@@ -57,6 +57,11 @@ final class LumixProtocolTests: XCTestCase {
     XCTAssertEqual([UInt8](LumixPTP.setPayload(.kelvin, value: 5600)), [0x52, 0, 0, 0x02, 2, 0, 0, 0, 0xE0, 0x15])
   }
 
+  func testEventCode() {
+    XCTAssertEqual(LumixPTP.eventCode(hex("10 00 00 00 04 00 02 c1 ff ff ff ff 10 02 00 02")), LumixPTP.propertyChangedEvent)
+    XCTAssertEqual(LumixPTP.eventCode(hex("10 00 00 00 04 00 07 c1 ff ff ff ff 10 00 00 12")), LumixPTP.statusChangedEvent)
+  }
+
   func testResponseCode() {
     XCTAssertEqual(LumixPTP.responseCode(hex("0c 00 00 00 03 00 01 20 05 00 00 00")), LumixPTP.ok)
     XCTAssertEqual(LumixPTP.responseCode(hex("0c 00 00 00 03 00 02 20 07 00 00 00")), 0x2002)

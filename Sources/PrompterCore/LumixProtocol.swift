@@ -115,6 +115,8 @@ public enum LumixPTP {
     guard let response, response.count >= 8 else { return nil }
     return [UInt8](response).le16(6)
   }
+  /// An event container's code (bytes 6...7), for example 0xC102 when a setting or its allowed values change.
+  public static func eventCode(_ event: Data) -> UInt16? { responseCode(event) }
   public static let ok: UInt16 = 0x2001
   public static let deviceBusy: UInt16 = 0x2019
   public static let invalidParameter: UInt16 = 0x201D

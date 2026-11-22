@@ -403,15 +403,18 @@ import Speech
       }
       return .ok(["microphones": rows, "voiceMicrophone": store.settings.audioDeviceUID as Any? ?? NSNull(), "recordingMicrophone": recorder.resolvedMicrophoneUID ?? "default"])
     case "lumix_status":
+      await lumix.waitUntilReady()
       await lumix.refreshRecordState()
       return .ok(lumixState(choices: true))
     case "lumix_record":
+      await lumix.waitUntilReady()
       let on = params["state"] == "on"
       return await once(action, params) { [self] () -> ControlResult in
         if let problem = await lumix.setRecording(on) { return .error("lumix_failed", problem) }
         return .ok(lumixState(choices: false))
       }
     case "lumix_set":
+      await lumix.waitUntilReady()
       guard let setting = LumixPTP.Setting(rawValue: params["setting"]!) else { return .error("invalid_params", "Unknown setting") }
       guard lumix.isConnected else { return .error("lumix_failed", "No LUMIX camera is connected over USB.") }
       guard let raw = lumix.raw(for: setting, text: params["value"]!) else {

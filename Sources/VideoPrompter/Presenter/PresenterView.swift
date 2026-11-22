@@ -451,6 +451,8 @@ struct PresenterView: View {
       setupTransport(short: true)
     } devices: {
       callGroup()
+      // Its own wrap item, so at high zoom it moves to the next row instead of stretching the group.
+      if lumix.isConnected { BarGroup(label: "Camera recording") { LumixBarControl(lumix: lumix) } }
     } tools: {
       toolsGroup()
     } options: {
@@ -509,10 +511,6 @@ struct PresenterView: View {
       Menu { scriptButton() } label: { Image(systemName: "chevron.down") }
         .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().accessibilityLabel("Script options")
       editButton()
-      if lumix.isConnected {
-        BarDivider()
-        LumixBarControl(lumix: lumix, snug: snug)
-      }
     }
   }
 

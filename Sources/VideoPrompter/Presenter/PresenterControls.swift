@@ -128,6 +128,8 @@ struct BarDeviceControl<MenuContent: View>: View {
   var showsTitle = true
   var snug = false
   var isEnabled = true
+  /// False for a plain action (camera Rec/Stop): read by its help text, with no On/Off value.
+  var isToggle = true
   @Environment(\.barControlHeight) private var controlHeight
   let toggleHelp: String
   let menuLabel: String
@@ -141,7 +143,7 @@ struct BarDeviceControl<MenuContent: View>: View {
       Button(action: toggle) { BarLabel(title: isOn ? title : offTitle ?? title, symbol: isOn ? onSymbol : offSymbol, showsTitle: showsTitle, snug: snug) }
         .buttonStyle(BarButtonStyle(role: isOn ? .plain : offIsWarning ? .off : .muted))
         .help(toggleHelp)
-        .accessibilityLabel(title).accessibilityValue(isOn ? "On" : "Off").accessibilityAddTraits(.isToggle)
+        .accessibilityLabel(isToggle ? title : toggleHelp).accessibilityValue(isToggle ? (isOn ? "On" : "Off") : "").accessibilityAddTraits(isToggle ? .isToggle : [])
         .disabled(!isEnabled)
       Group {
       #if os(iOS)
