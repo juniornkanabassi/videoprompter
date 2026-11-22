@@ -122,6 +122,7 @@ import Speech
       result["speed"] = Int(store.settings.speed.rounded())
       result["camera"] = cameraState
       result["recording"] = recordingState
+      result["lumix"] = lumixState(choices: false)
       if case .uncertain(let notice) = store.session.state { result["notice"] = notice }
       else if let notice = store.session.anchorNotice { result["notice"] = notice }
       return .ok(result)
@@ -401,6 +402,24 @@ import Speech
         rows.append(["id": device.uniqueID, "name": device.localizedName, "voice": false, "recording": true])
       }
       return .ok(["microphones": rows, "voiceMicrophone": store.settings.audioDeviceUID as Any? ?? NSNull(), "recordingMicrophone": recorder.resolvedMicrophoneUID ?? "default"])
+    case "lumix_status":
+      await lumix.refreshRecordState()
+      return .ok(lumixState(choices: true))
+    case "lumix_record":
+      let on = params["state"] == "on"
+      return await once(action, params) { [self] () -> ControlResult in
+        if let problem = await lumix.setRecording(on) { return .error("lumix_failed", problem) }
+        return .ok(lumixState(choices: false))
+      }
+    case "lumix_set":
+      guard let setting = LumixPTP.Setting(rawValue: params["setting"]!) else { return .error("invalid_params", "Unknown setting") }
+      guard lumix.isConnected else { return .error("lumix_failed", "No LUMIX camera is connected over USB.") }
+      guard let raw = lumix.raw(for: setting, text: params["value"]!) else {
+        let allowed = (lumix.choices[setting] ?? []).map { LumixPTP.label(setting, $0) }.joined(separator: ", ")
+        return .error("invalid_params", "The camera does not offer \(params["value"]!) for \(setting.title). Valid values: \(allowed)")
+      }
+      if let problem = await lumix.set(setting, to: raw) { return .error("lumix_failed", problem) }
+      return .ok(lumixState(choices: false))
     case "record_start":
       guard isTrue(params["yes"]) else { return .error("confirmation_required", "Pass --yes to start recording.") }
       return await once(action, params) { [self] () -> ControlResult in await startRecording() }
@@ -735,6 +754,18 @@ import Speech
     case .prompterWithVideo: "on"
     case .videoOnly: "only"
     }
+  }
+  private var lumix: LumixCamera { LumixCamera.shared }
+  private func lumixState(choices: Bool) -> [String: Any] {
+    var result: [String: Any] = ["connected": lumix.isConnected, "name": lumix.name as Any? ?? NSNull(), "recording": lumix.isRecording]
+    if case .busy(let code) = lumix.record { result["busy"] = code }
+    if let since = lumix.recordingSince { result["recordingSeconds"] = Int(Date().timeIntervalSince(since)) }
+    if let seconds = lumix.movieSecondsLeft { result["cardMinutesLeft"] = Int(seconds / 60) }
+    for setting in LumixPTP.Setting.allCases {
+      if let value = lumix.values[setting] { result[setting.rawValue] = LumixPTP.label(setting, value) }
+      if choices { result[setting.rawValue + "Choices"] = (lumix.choices[setting] ?? []).map { LumixPTP.label(setting, $0) } }
+    }
+    return result
   }
   private var cameraState: [String: Any] {
     let selected = camera.selectedUID.map { uid in ["id": uid, "name": camera.devices.first { $0.uid == uid }?.name ?? uid] }

@@ -17,6 +17,7 @@ struct PresenterView: View {
   var hasScript = true
   @ObservedObject private var camera: CameraModel
   @ObservedObject private var monitor: ReferenceMonitor
+  @ObservedObject private var lumix = LumixCamera.shared
   private let startsCamera: Bool
   private let referencePicture: NSImage?
   private let revealsCleanExit: Bool
@@ -213,6 +214,7 @@ struct PresenterView: View {
               .uiZoom(controlZoom)
           }
         }.frame(maxWidth: .infinity, maxHeight: .infinity)
+          .overlay { LumixTallyOverlay(lumix: lumix, zoom: controlZoom) }
           .accessibilityElement(children: .contain).accessibilityIdentifier("presenter-picture-region")
         if setup { Color.clear.frame(width: max(0, cardColumn - meterWidth)) }
         if micLevelVisible {
@@ -507,6 +509,10 @@ struct PresenterView: View {
       Menu { scriptButton() } label: { Image(systemName: "chevron.down") }
         .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().accessibilityLabel("Script options")
       editButton()
+      if lumix.isConnected {
+        BarDivider()
+        LumixBarControl(lumix: lumix, snug: snug)
+      }
     }
   }
 

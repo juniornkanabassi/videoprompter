@@ -149,6 +149,13 @@ public enum ControlProtocol {
       .init("zebraRange", "integer", range: InputValidation.zebraRange.range, help: "Zebra range ± IRE around the level; 0 means level and above"),
       .init("falseColour", "choice", choices: onOff, help: "Colour the picture by brightness band"), requestID]),
     .init(action: "microphone_list", words: ["microphone", "list"], summary: "List microphones for Voice and for recording.", example: "videoprompter microphone list", params: []),
+    // A Panasonic LUMIX on USB-C in PC (Tether) mode records to its own card; the prompter shows its tally.
+    .init(action: "lumix_status", words: ["lumix", "status"], summary: "Report the USB LUMIX camera: connected, recording, ISO, shutter, iris, white balance and the values each allows.", example: "videoprompter lumix status --json", params: []),
+    .init(action: "lumix_record", words: ["lumix", "record"], summary: "Start or stop recording on the LUMIX camera's own card.", example: "videoprompter lumix record on", params: [
+      .init("state", "choice", required: true, positional: true, choices: onOff, help: "on starts recording, off stops it"), requestID]),
+    .init(action: "lumix_set", words: ["lumix", "set"], summary: "Change a LUMIX setting to one of the values the camera allows (see lumix status).", example: "videoprompter lumix set --setting iso --value 800", params: [
+      .init("setting", "choice", required: true, choices: LumixPTP.Setting.allCases.map(\.rawValue), help: "iso, shutter, aperture or kelvin"),
+      .init("value", required: true, help: "As the camera shows it: 800, Auto, 1/50, f/2.8, 5600K")]),
     .init(action: "record_start", words: ["record", "start"], summary: "Start recording the shown camera and microphone; returns a recording id and needs --yes.", example: "videoprompter record start --yes --request-id take1", params: [confirm, requestID]),
     .init(action: "record_stop", words: ["record", "stop"], summary: "Stop recording with its recording id or --force, and report the saved file.", example: "videoprompter record stop --recording <id>", params: [.init("recording", help: "Recording id returned by record start"), .init("force", "boolean", help: "Stop any active recording"), requestID]),
     .init(action: "record_set", words: ["record", "set"], summary: "Set recording quality, microphone and audio format while not recording. Give at least one.", example: "videoprompter record set --quality high --float-audio off", params: [
