@@ -716,8 +716,10 @@ final class SessionStore: ObservableObject {
           pairedTrackers[candidate.source] = own
         }
       } else {
-        if !rewound { pairedTrackers[candidate.source] = own }
-        if candidate.publishesPosition, update.status == .advanced, update.tokenIndex > old {
+        let publishes = candidate.publishesPosition && update.status == .advanced && update.tokenIndex > old
+        // A published update moves this recogniser with the reader, even back from where it raced ahead.
+        if !rewound || publishes { pairedTrackers[candidate.source] = own }
+        if publishes {
           rewindVotes.removeAll()
           pairedAudioFrontier = max(pairedAudioFrontier, event.audioEnd)
           if update.recoveredPassage { reanchorCompetingTrackers(at: update.tokenIndex, after: event.audioEnd, excluding: candidate.source) }

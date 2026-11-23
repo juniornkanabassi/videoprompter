@@ -218,4 +218,143 @@ final class VoicePassageRecoveryTests: XCTestCase {
     XCTAssertEqual(late.tokenIndex, 14, "a lagging recogniser stays at the new anchor")
     XCTAssertFalse(late.recoveredPassage)
   }
+
+  // Round 2 (Sol): pending exact matches, the abandoned-passage hold, recent-tail stability.
+
+  private func phrase(_ tokens: [DocumentToken], _ first: Int, _ last: Int) -> String {
+    tokens[first...last].map(\.text).joined(separator: " ")
+  }
+
+  func testPendingPassageIsTakenWhenTheNextRevisionRepeatsItOrAddsAnAdLib() throws {
+    let tokens = try script()
+    let raphinha = try XCTUnwrap(tokens.firstIndex { $0.normalised == "raphinha" })
+    let osasuna = try XCTUnwrap(tokens.firstIndex { $0.normalised == "osasuna" })
+    for follow in ["", " sorry"] {
+      var tracker = RecognitionTracker(generation: 1, tokenIndex: 10)
+      let start = tracker.consume(event(phrase(tokens, 15, 23), at: 4), script: tokens).tokenIndex
+      let distant = phrase(tokens, raphinha, osasuna)
+      XCTAssertEqual(tracker.consume(event(distant, at: 7), script: tokens).tokenIndex, start, "a rewritten tail waits")
+      let kept = tracker.consume(event(distant + follow, at: 7.5), script: tokens)
+      XCTAssertEqual(kept.tokenIndex, osasuna, "kept with\(follow.isEmpty ? " no change" : follow)")
+      XCTAssertTrue(kept.recoveredPassage)
+    }
+  }
+
+  func testSameAudioDistantRewriteStaysPendingAfterABaseline() throws {
+    let tokens = try script()
+    let raphinha = try XCTUnwrap(tokens.firstIndex { $0.normalised == "raphinha" })
+    let abandoned = phrase(tokens, raphinha - 5, raphinha - 1)
+    var tracker = RecognitionTracker(generation: 1, tokenIndex: raphinha - 5)
+    _ = tracker.consume(event(abandoned, at: 9.5), script: tokens)
+    tracker.reanchor(to: 200, minimumAudioStart: 10)
+    _ = tracker.consume(event(abandoned + " so", at: 10.3), script: tokens)
+    let reread = abandoned + " so " + phrase(tokens, 0, 14)
+    XCTAssertEqual(tracker.consume(event(reread, at: 10.3), script: tokens).tokenIndex, 200,
+      "the baseline keeps its audio time, so the same audio cannot jump")
+    XCTAssertEqual(tokens[tracker.consume(event(reread, at: 11), script: tokens).tokenIndex].normalised, "it")
+  }
+
+  func testLateTailOfTheAbandonedPassageStaysAtTheAnchorPastFourSeconds() throws {
+    let tokens = try script()
+    let raphinha = try XCTUnwrap(tokens.firstIndex { $0.normalised == "raphinha" })
+    let osasuna = try XCTUnwrap(tokens.firstIndex { $0.normalised == "osasuna" })
+    let abandoned = phrase(tokens, raphinha - 5, raphinha - 1)
+    var lagging = RecognitionTracker(generation: 1, tokenIndex: raphinha - 5)
+    _ = lagging.consume(event(abandoned, at: 9.5), script: tokens)
+    lagging.reanchor(to: 14, minimumAudioStart: 10)
+    _ = lagging.consume(event(abandoned + " " + phrase(tokens, raphinha, raphinha + 1), at: 10.3), script: tokens)
+    let late = lagging.consume(event(abandoned + " " + phrase(tokens, raphinha, osasuna), at: 14.1), script: tokens)
+    XCTAssertEqual(late.tokenIndex, 14)
+    XCTAssertFalse(late.recoveredPassage)
+  }
+
+  func testManualSeekDoesNotHoldAJumpToAnotherPassage() throws {
+    let tokens = try script()
+    let raphinha = try XCTUnwrap(tokens.firstIndex { $0.normalised == "raphinha" })
+    let osasuna = try XCTUnwrap(tokens.firstIndex { $0.normalised == "osasuna" })
+    // Apple Speech: one tracker, the reader scrolled by hand from word 100 back to word 10.
+    var tracker = RecognitionTracker(generation: 1, tokenIndex: 100)
+    tracker.reanchor(to: 10, minimumAudioStart: 10)
+    let update = tracker.consume(event(phrase(tokens, raphinha, osasuna), from: 10.1, to: 11.5, id: "apple"), script: tokens)
+    XCTAssertEqual(update.tokenIndex, osasuna, "1.5 s after a manual seek")
+    XCTAssertTrue(update.recoveredPassage)
+  }
+
+  func testAnEarlyNumberRewriteDoesNotHoldAJump() throws {
+    let tokens = try script()
+    let raphinha = try XCTUnwrap(tokens.firstIndex { $0.normalised == "raphinha" })
+    let osasuna = try XCTUnwrap(tokens.firstIndex { $0.normalised == "osasuna" })
+    var tracker = RecognitionTracker(generation: 1, tokenIndex: 0)
+    _ = tracker.consume(event("twenty five " + phrase(tokens, 0, 20), at: 6), script: tokens)
+    let update = tracker.consume(
+      event("25 " + phrase(tokens, 0, 20) + " " + phrase(tokens, raphinha, osasuna), at: 10), script: tokens)
+    XCTAssertEqual(update.tokenIndex, osasuna)
+    XCTAssertTrue(update.recoveredPassage)
+  }
+
+  @MainActor
+  private func pairedSession(_ defaults: UserDefaults) throws -> SessionStore {
+    let session = SessionStore(defaults: defaults)
+    var settings = PrompterSettings()
+    settings.speechEngine = "parakeet"
+    settings.allowsBackwardVoiceTracking = true
+    session.present(record: .init(metadata: .init(title: "Short 200", fileName: "short-200.md"),
+      markdown: try fixture()), settings: settings)
+    session.seek(to: 10)
+    session.play(captureAudio: false)
+    return session
+  }
+
+  @MainActor
+  private func say(_ session: SessionStore, _ text: String, end: Double, source: String, publish: Bool = true) {
+    session.acceptSpeechCandidate(.init(replacementID: source, generation: 1,
+      locale: .init(identifier: "en_GB"), text: text,
+      range: .init(start: .zero, end: CMTime(seconds: end, preferredTimescale: 100)),
+      isFinal: false, source: source, publishesPosition: publish, requiresRewindAgreement: true))
+  }
+
+  @MainActor
+  func testRereadSoonAfterACompetingJumpTakesTheReaderBack() throws {
+    let name = "Short200Reread.\(UUID())"
+    let defaults = try XCTUnwrap(TestDefaults.suite(named: name))
+    defer { TestDefaults.remove(name) }
+    let session = try pairedSession(defaults)
+    defer { session.pause() }
+    let tokens = try script()
+    let raphinha = try XCTUnwrap(tokens.firstIndex { $0.normalised == "raphinha" })
+    let osasuna = try XCTUnwrap(tokens.firstIndex { $0.normalised == "osasuna" })
+    say(session, phrase(tokens, 15, 23), end: 4, source: "unified")
+    say(session, phrase(tokens, raphinha, osasuna), end: 10, source: "parakeet")
+    XCTAssertEqual(session.lastConfirmedTokenIndex, osasuna)
+    say(session, phrase(tokens, 15, 24), end: 10.2, source: "unified")
+    let reread = phrase(tokens, 15, 24) + " " + phrase(tokens, 0, 14)
+    say(session, reread, end: 13.7, source: "unified")
+    XCTAssertEqual(session.lastConfirmedTokenIndex, 14, "the whole opening was heard by 13.7 s")
+    say(session, reread, end: 14.5, source: "unified")
+    say(session, reread + " sorry", end: 14.7, source: "unified")
+    XCTAssertEqual(session.lastConfirmedTokenIndex, 14)
+  }
+
+  @MainActor
+  func testPublishedBackupUpdateMovesItsOwnTrackerWithTheReader() throws {
+    let name = "Short200Backup.\(UUID())"
+    let defaults = try XCTUnwrap(TestDefaults.suite(named: name))
+    defer { TestDefaults.remove(name) }
+    let session = try pairedSession(defaults)
+    defer { session.pause() }
+    let tokens = try script()
+    let raphinha = try XCTUnwrap(tokens.firstIndex { $0.normalised == "raphinha" })
+    let osasuna = try XCTUnwrap(tokens.firstIndex { $0.normalised == "osasuna" })
+    let tenet = try XCTUnwrap(tokens.firstIndex { $0.normalised == "tenet" })
+    say(session, phrase(tokens, 15, 23), end: 4, source: "parakeet")
+    say(session, phrase(tokens, raphinha, osasuna), end: 5, source: "unified", publish: false)
+    XCTAssertEqual(session.lastConfirmedTokenIndex, 23)
+    say(session, phrase(tokens, raphinha, osasuna) + " " + phrase(tokens, tenet, tenet + 12), end: 10, source: "unified")
+    let reader = try XCTUnwrap(session.lastConfirmedTokenIndex)
+    XCTAssertGreaterThan(reader, 23)
+    XCTAssertEqual(session.pairedTrackers["unified"]?.tokenIndex, reader)
+    say(session, phrase(tokens, raphinha, osasuna) + " " + phrase(tokens, tenet, tenet + 15), end: 11, source: "unified")
+    XCTAssertEqual(session.pairedTrackers["unified"]?.tokenIndex, session.lastConfirmedTokenIndex)
+    XCTAssertEqual(session.lastConfirmedTokenIndex, tenet + 15)
+  }
 }
