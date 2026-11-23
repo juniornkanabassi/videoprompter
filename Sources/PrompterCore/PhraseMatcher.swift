@@ -459,13 +459,16 @@ public struct RecognitionTracker: Sendable {
     for key in revisions.keys { revisions[key]?.pending = nil }
   }
 
-  /// The previous revision's recent words, bar its last two, still read in order in this one. Only
-  /// the recent tail counts, so an early rewrite such as "twenty five" to "25" does not hold a jump.
-  static func keepsRecentTail(of old: [String], in new: [String]) -> Bool {
+  /// How many words this revision adds after the previous one's recent words, or nil when those
+  /// words (bar the last two, which may still be corrected) no longer read in order. Only the recent
+  /// tail counts, so an early rewrite such as "twenty five" to "25" does not hold a jump.
+  static func appendedAfterRecentTail(of old: [String], in new: [String]) -> Int? {
     let tail = old.suffix(12).dropLast(2)
-    guard !tail.isEmpty else { return true }
-    guard new.count >= tail.count else { return false }
-    return (0...(new.count - tail.count)).contains { new[$0..<($0 + tail.count)].elementsEqual(tail) }
+    guard !tail.isEmpty else { return max(0, new.count - old.count) }
+    guard new.count >= tail.count,
+      let start = (0...(new.count - tail.count)).last(where: { new[$0..<($0 + tail.count)].elementsEqual(tail) })
+    else { return nil }
+    return max(0, new.count - (start + tail.count + 2))
   }
   public mutating func consume(_ event: RecognitionEvent, script: [DocumentToken], allowsBackward: Bool = true)
     -> RecognitionUpdate
@@ -558,8 +561,11 @@ public struct RecognitionTracker: Sendable {
       // word or two, is kept pending until a later revision with new audio still begins with it.
       let freshCount = min(max(0, words.count - credited), wordsToMatch.count)
       let newAudio = old.map { event.audioEnd > $0.audioEnd } ?? true
-      let stableTail = old.map { Self.keepsRecentTail(of: $0.words, in: words) } ?? true
-      if freshCount >= 6 {
+      // nil: the recent tail was rewritten. 0: nothing new, as in a final that only re-punctuates or
+      // corrects early words; its tail was already matched and must not jump again.
+      let added: Int? = if let old { Self.appendedAfterRecentTail(of: old.words, in: words) } else { words.count }
+      let stableTail = added != nil
+      if freshCount >= 6, added != 0 {
         if passageIndex?.script != script { passageIndex = (script, PassageIndex(script, key: matcher.key)) }
         if let recovered = passageIndex?.index.recover(wordsToMatch.suffix(freshCount).map(matcher.key)[...],
           from: tokenIndex, allowsBackward: allowsBackward, common: matcher.common),

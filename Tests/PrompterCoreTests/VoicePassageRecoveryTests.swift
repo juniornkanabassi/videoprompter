@@ -292,6 +292,22 @@ final class VoicePassageRecoveryTests: XCTestCase {
     XCTAssertTrue(update.recoveredPassage)
   }
 
+  func testAFinalThatOnlyRewritesEarlyWordsDoesNotJumpBack() throws {
+    let tokens = try script()
+    var tracker = RecognitionTracker(generation: 1, tokenIndex: 14)
+    let partial = phrase(tokens, 15, 32)
+    XCTAssertEqual(tracker.consume(event(partial, at: 6, id: "fr"), script: tokens).tokenIndex, 32)
+    // The other locale carries the reader on.
+    let ahead = tracker.consume(event(phrase(tokens, 33, 52), at: 9, id: "en"), script: tokens).tokenIndex
+    XCTAssertEqual(ahead, 52)
+    // The first locale's final: its first word corrected, the same tail, nothing new.
+    let final = "Quite " + partial.split(separator: " ").dropFirst().joined(separator: " ") + "."
+    let update = tracker.consume(.init(replacementID: "fr", generation: 1, text: final, isFinal: true,
+      timestamp: 10, localeIdentifier: "en_GB", audioStart: 0, audioEnd: 10), script: tokens)
+    XCTAssertEqual(update.tokenIndex, ahead)
+    XCTAssertFalse(update.recoveredPassage)
+  }
+
   @MainActor
   private func pairedSession(_ defaults: UserDefaults) throws -> SessionStore {
     let session = SessionStore(defaults: defaults)
