@@ -42,20 +42,25 @@ struct LibraryScriptEditor: View {
   /// Each key press on a grip (VoiceOver, Full Keyboard Access) moves the column this many ems.
   private static let step = 2.0
 
+  /// Side margin wide enough for a grip and its gap outside the column on both sides, also in the
+  /// compact layout, so neither grip leaves the pane and the trailing one clears the scroll bar.
+  static func gutter(padding: CGFloat) -> CGFloat { max(padding, gripSize.width + Space.xs) }
+
   var body: some View {
+    let gutter = Self.gutter(padding: padding)
     GeometryReader { geometry in
-      let full = max(1, geometry.size.width - 2 * padding)
+      let full = max(1, geometry.size.width - 2 * gutter)
       let fontSize = store.previewFontSize
       let saved = store.editorColumnEms.map { CGFloat($0 * fontSize) }
       let width = min(full, drag?.width ?? saved ?? full)
       let inset = (full - width) / 2
       let characters = EditorColumn.charactersPerLine(width: width, fontName: store.editorFontName, fontSize: fontSize)
-      let places = Self.gripCentres(padding: padding, full: full, width: width)
+      let places = Self.gripCentres(padding: gutter, full: full, width: width)
       FormattedMarkdownEditor(markdown: $markdown, fontName: store.editorFontName, fontSize: fontSize,
         onUnsupportedEdit: onUnsupportedEdit,
         typography: EditorTypography.library(settings: store.settings, fontSize: fontSize, horizontalInset: inset))
         .help("Type or paste your script; changes save automatically")
-        .padding(padding)
+        .padding(.horizontal, gutter).padding(.vertical, padding)
         .overlay(alignment: .topLeading) {
           ZStack(alignment: .topLeading) {
             grip(leading: true, width: width, full: full, characters: characters)
@@ -67,7 +72,7 @@ struct LibraryScriptEditor: View {
                 .font(UIType.secondary.monospacedDigit()).padding(.horizontal, Space.sm).padding(.vertical, Space.xs)
                 .background(.regularMaterial, in: Capsule()) // grid: ok a short live readout stays on one line while dragging
                 .fixedSize()
-                .position(x: padding + full / 2, y: padding + Space.lg)
+                .position(x: gutter + full / 2, y: padding + Space.lg)
                 .accessibilityHidden(true)
             }
           }.frame(width: geometry.size.width, height: geometry.size.height, alignment: .topLeading)

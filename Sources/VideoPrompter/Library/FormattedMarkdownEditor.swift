@@ -357,6 +357,14 @@ struct FormattedMarkdownEditor: NSViewRepresentable {
       // The SwiftUI binding is deliberately updated in textDidChange.
       let previous = model
       model = next
+      // A pasted "\r\n" would show as two breaks: show the model's single break instead.
+      let plain = FormattedMarkdownEditModel.normalisedLineEndings(text)
+      if plain != text {
+        textView.undoManager?.registerUndo(withTarget: self) { target in target.restore(previous, rendering: true) }
+        render(textView, keeping: NSRange(location: range.location + (plain as NSString).length, length: 0))
+        parent.markdown = model.markdown
+        return false
+      }
       textView.undoManager?.registerUndo(withTarget: self) { target in target.restore(previous) }
       return true
     }

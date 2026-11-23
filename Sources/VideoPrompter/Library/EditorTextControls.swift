@@ -37,6 +37,10 @@ struct EditorTextPopover: View {
       footer: { Text("Changes only the writing surface.").font(.callout).foregroundStyle(.primary) }
     }
       .formStyle(.grouped).uiZoom(store.uiZoom)
-      .frame(width: min(560, 320 * store.uiZoom), height: min(600, 320 * store.uiZoom))
+      .frame(width: Self.size(zoom: store.uiZoom).width, height: Self.size(zoom: store.uiZoom).height)
+  }
+  /// Tall enough for every row and the footer at each interface size.
+  static func size(zoom: Double) -> CGSize {
+    CGSize(width: min(560, 320 * zoom), height: 360 * zoom)
   }
 }

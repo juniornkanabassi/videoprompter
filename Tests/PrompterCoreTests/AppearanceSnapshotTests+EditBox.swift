@@ -52,12 +52,27 @@ extension AppearanceSnapshotTests {
         .environment(\.presenterReduceTransparency, false)
       try await snapshot(view, name: "edit-box-\(name)", size: .init(width: 1600, height: 1000), scheme: .dark, destination: destination)
     }
+    // A white backdrop at 50% over the bright frame: the scrim counts the backdrop's own colour.
+    store.settings.videoDimming = 0.5
+    store.settings.backgroundColorHex = "#FFFFFF"
+    let white = PresenterView(store: store, session: store.session, draft: draft, camera: camera, startsCamera: false,
+      recorder: recorder, shell: PresenterShell(reading: false), referencePicture: bright)
+      .environment(\.presenterReduceTransparency, false)
+    try await snapshot(white, name: "edit-box-editing-white-backdrop-bright", size: .init(width: 1600, height: 1000), scheme: .dark, destination: destination)
+    store.settings.backgroundColorHex = "#000000"
+    store.settings.videoDimming = 0
     // 200% interface size in a narrow window: the header drops words whole instead of wrapping letters.
     store.uiZoom = 2
     let narrow = PresenterView(store: store, session: store.session, draft: draft, camera: camera, startsCamera: false,
       recorder: recorder, shell: PresenterShell(reading: false), referencePicture: picture)
       .environment(\.presenterReduceTransparency, false)
     try await snapshot(narrow, name: "edit-box-editing-zoom-200-narrow", size: .init(width: 760, height: 900), scheme: .dark, destination: destination)
+    // The smallest presenter window at 200%: Cancel and Save stay whole.
+    let smallest = PresenterView(store: store, session: store.session, draft: draft, camera: camera, startsCamera: false,
+      recorder: recorder, shell: PresenterShell(reading: false), referencePicture: picture)
+      .environment(\.presenterReduceTransparency, false)
+    try await snapshot(smallest, name: "edit-box-editing-zoom-200-720x520", size: .init(width: 720, height: 520), scheme: .dark, destination: destination)
+    try await snapshot(EditorTextPopover(store: store), name: "editor-text-popover-200", size: EditorTextPopover.size(zoom: 2), scheme: .dark, destination: destination)
     store.uiZoom = 1
     camera.guides.zebras = false
     store.settings.videoDimming = 0.5
@@ -73,6 +88,14 @@ extension AppearanceSnapshotTests {
       store.homeWasShownThisSession = true; store.selectedID = record.id
       try await snapshot(LibraryView(store: store, camera: camera), name: "editor-column-\(name)", size: .init(width: 1500, height: 950), scheme: .dark, destination: destination)
     }
+    // Compact layout (12 pt padding, as in a narrow window or at 150-200%): both grips inside the
+    // 420 pt pane, the trailing one clear of the scroll bar.
+    for (name, ems) in [("compact-narrow", 14.0), ("compact-full", nil)] as [(String, Double?)] {
+      store.editorColumnEms = ems
+      let pane = LibraryScriptEditor(store: store, markdown: .constant(record.markdown), padding: Space.md, onUnsupportedEdit: {})
+      try await snapshot(pane, name: "editor-column-\(name)", size: .init(width: 420, height: 560), scheme: .dark, destination: destination)
+    }
+    store.editorColumnEms = nil
     XCTAssertEqual(EditorColumn.charactersPerLine(width: 30 * 22, fontName: store.editorFontName, fontSize: 22),
       EditorColumn.charactersPerLine(width: 30 * 22, fontName: "Lexend Deca", fontSize: 22))
   }
