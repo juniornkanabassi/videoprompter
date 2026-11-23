@@ -191,6 +191,24 @@ final class EditorBlankLineTests: XCTestCase {
     }
   }
 
+  /// An edit from the paragraph into a tilde code block once crashed with NSRangeException.
+  func testEditIntoATildeCodeBlockNeverCrashesOrDropsAFence() throws {
+    let script = "A.\n\n~~~\ncode\n~~~\n\nB."
+    let model = FormattedMarkdownEditModel(markdown: script)
+    let shown = model.rendered().string as NSString
+    let code = shown.range(of: "code").location
+    if let next = model.replacing(NSRange(location: 0, length: code + 1), with: "x") {
+      XCTAssertEqual(next.markdown.components(separatedBy: "~~~").count, 3, next.markdown.debugDescription)
+    }
+    for index in 0..<shown.length {
+      for length in 0...(shown.length - index) {
+        guard let next = model.replacing(NSRange(location: index, length: length), with: "x") else { continue }
+        let fences = next.markdown.components(separatedBy: "~~~").count
+        XCTAssertTrue(fences == 3 || fences == 1, "fence split replacing \(index)+\(length): \(next.markdown.debugDescription)")
+      }
+    }
+  }
+
   func testWindowsLineEndingsKeepTheirParagraphsAndBytes() throws {
     let unix = "# Title\n\nOne line\nand its second.\n\nTwo."
     let windows = unix.replacingOccurrences(of: "\n", with: "\r\n")

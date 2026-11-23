@@ -139,7 +139,7 @@ final class SessionStore: ObservableObject {
   private var rewindVotes: [String: (position: Int, audioEnd: Double, received: TimeInterval)] = [:]
   private var pairedAudioFrontier = -Double.infinity
   private var rewindAudioFloor = -Double.infinity
-  private(set) var pairedTrackers: [String: RecognitionTracker] = [:]
+  private var pairedTrackers: [String: RecognitionTracker] = [:]
   private var runTask: Task<Void, Never>?
   private var latestAudioEnd: TimeInterval = 0
   /// Monotonic seconds. Injectable so Manual's timeline is tested without sleeping.
@@ -688,13 +688,10 @@ final class SessionStore: ObservableObject {
     if (settings.speechEngine == "parakeet" || settings.speechEngine.hasPrefix("both")) {
       guard event.audioEnd >= rewindAudioFloor else { return }
       // Keep the warm Apple history current too, without letting it move the reader.
-      let before = pairedTrackers[candidate.source] ?? tracker
-      var own = before
+      var own = pairedTrackers[candidate.source] ?? tracker
       let update = own.consume(event, script: tokens, allowsBackward: settings.allowsBackwardVoiceTracking)
+      pairedTrackers[candidate.source] = own
       let old = lastConfirmedTokenIndex ?? (tokenIndex - 1)
-      // A rewind the session did not take must not move this recogniser's own tracker either, or
-      // it would keep matching from a place the reader never went back to.
-      let rewound = update.status == .advanced && update.tokenIndex < before.tokenIndex
       if update.status == .advanced, update.tokenIndex < old,
         event.audioEnd > pairedAudioFrontier, settings.allowsBackwardVoiceTracking {
         let now = clock()
@@ -704,27 +701,16 @@ final class SessionStore: ObservableObject {
           source != candidate.source && vote.position == update.tokenIndex
             && abs(vote.audioEnd - event.audioEnd) <= 1
         }
-        if candidate.publishesPosition, agreed || update.recoveredPassage || !candidate.requiresRewindAgreement {
-          pairedTrackers[candidate.source] = own
+        if candidate.publishesPosition, agreed || !candidate.requiresRewindAgreement {
           rewindVotes.removeAll()
           pairedAudioFrontier = event.audioEnd
           rewindAudioFloor = event.audioEnd
-          // Recognisers that did not take this rewind themselves follow it from here.
-          reanchorCompetingTrackers(at: update.tokenIndex, after: event.audioEnd, excluding: candidate.source)
-          advance(toConfirmed: update.tokenIndex, old: old)
-        } else if !rewound {
-          pairedTrackers[candidate.source] = own
-        }
-      } else {
-        let publishes = candidate.publishesPosition && update.status == .advanced && update.tokenIndex > old
-        // A published update moves this recogniser with the reader, even back from where it raced ahead.
-        if !rewound || publishes { pairedTrackers[candidate.source] = own }
-        if publishes {
-          rewindVotes.removeAll()
-          pairedAudioFrontier = max(pairedAudioFrontier, event.audioEnd)
-          if update.recoveredPassage { reanchorCompetingTrackers(at: update.tokenIndex, after: event.audioEnd, excluding: candidate.source) }
           advance(toConfirmed: update.tokenIndex, old: old)
         }
+      } else if candidate.publishesPosition, update.status == .advanced, update.tokenIndex > old {
+        rewindVotes.removeAll()
+        pairedAudioFrontier = max(pairedAudioFrontier, event.audioEnd)
+        advance(toConfirmed: update.tokenIndex, old: old)
       }
       return
     }
@@ -739,7 +725,7 @@ final class SessionStore: ObservableObject {
       let current = tracker
       tracker = pending.tracker
       pendingSpeechCandidate = nil
-      let update = tracker.consumeCandidates([pending.event, event], script: tokens, allowsBackward: settings.allowsBackwardVoiceTracking)
+      let update = tracker.consumeCandidates([pending.event, event], script: tokens)
       // The first final was already accepted. Its sibling may improve that result, but a held or
       // weaker replay must not replace the accepted tracker or turn the session uncertain.
       guard update.status == .advanced, update.tokenIndex >= old else {
@@ -751,18 +737,9 @@ final class SessionStore: ObservableObject {
     }
     let old = lastConfirmedTokenIndex ?? (tokenIndex - 1)
     let trackerBeforeMatch = tracker
-    let update = tracker.consume(event, script: tokens, allowsBackward: settings.allowsBackwardVoiceTracking)
+    let update = tracker.consume(event, script: tokens)
     pendingSpeechCandidate = candidate.isFinal ? (event, trackerBeforeMatch) : nil
     applySpeechUpdate(update, old: old, trackerBeforeMatch: trackerBeforeMatch)
-  }
-
-  /// A slower recogniser can still be extending its hypothesis for the abandoned passage.
-  private func reanchorCompetingTrackers(at index: Int, after audioEnd: TimeInterval, excluding source: String) {
-    rewindAudioFloor = max(rewindAudioFloor, audioEnd)
-    tracker.reanchor(to: index, minimumAudioStart: audioEnd)
-    for other in pairedTrackers.keys where other != source {
-      pairedTrackers[other]?.reanchor(to: index, minimumAudioStart: audioEnd)
-    }
   }
 
   private func overlapping(_ lhs: RecognitionEvent, _ rhs: RecognitionEvent) -> Bool {

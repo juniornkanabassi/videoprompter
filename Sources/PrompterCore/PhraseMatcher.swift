@@ -312,7 +312,7 @@ public struct PhraseMatcher: Sendable {
   /// The form words are compared in: a spelled number is its digits ("five" is "5", "second" is
   /// "2nd"), so dictation and the script match whichever way each writes it. Without it every
   /// "five" against a "5" broke the run.
-  func key(_ word: String) -> String { language == .english ? (spelledNumbers[word] ?? word) : word }
+  private func key(_ word: String) -> String { language == .english ? (spelledNumbers[word] ?? word) : word }
   /// Whether a recognised word next to the reader is this script token: the same key, or a year
   /// for its short form ("2025" for the "25" of "2024-25").
   private func same(_ word: String, _ token: String) -> Bool {
@@ -334,96 +334,18 @@ public struct PhraseMatcher: Sendable {
   }
 }
 
-/// Whole-script recovery takes an exact, unique passage with several distinct words that are
-/// uncommon in this script. Ordinary continuation still uses the local matcher.
-private struct PassageIndex: Sendable {
-  static let minimumWords = 6
-  let words: [String]
-  let positions: [String: [Int]]
-
-  init(_ script: [DocumentToken], key: (String) -> String) {
-    // Matched on the matcher's keys, so "one"/"1" and "third"/"3rd" are the same word here too.
-    let words = script.map { key($0.normalised) }
-    self.words = words
-    positions = Dictionary(grouping: words.indices, by: { words[$0] })
-  }
-
-  func recover(_ fresh: ArraySlice<String>, from current: Int, rewindWords: Int,
-    common: Set<String>) -> PhraseMatch?
-  {
-    let longest = min(12, fresh.count)
-    guard longest >= Self.minimumWords else { return nil }
-    for length in stride(from: longest, through: Self.minimumWords, by: -1) {
-      let phrase = fresh.suffix(length)
-      let distinct = Set(phrase.filter {
-        $0.count > 2 && !common.contains($0) && !$0.contains(where: \.isNumber)
-      })
-      let weight = distinct.reduce(0.0) { sum, word in
-        sum + 1 / Double(positions[word]?.count ?? 1)
-      }
-      guard weight >= 2.5, let first = phrase.first else { continue }
-
-      var start: Int?
-      for index in positions[first] ?? [] where words[index...].starts(with: phrase) {
-        if start != nil { return nil }
-        start = index
-      }
-      guard let start else { continue }
-      let end = start + length - 1
-      // A nearby echo can be the tail of the current sentence, including an ad-lib at the end.
-      if current - end >= 8 {
-        if length <= rewindWords { return .init(tokenIndex: end, score: 1, direction: .backward) }
-        if rewindWords >= Self.minimumWords { continue }
-      }
-      if start > current + 8 {
-        return .init(tokenIndex: end, score: 1, direction: .forward)
-      }
-      return nil
-    }
-    return nil
-  }
-
-  /// Find the baseline's last words near the abandoned position. A new exact run into those same
-  /// words shows the speaker went back, whereas an old transcript can simply keep extending.
-  func restarts(_ fresh: ArraySlice<String>, endingAt end: Int, baseline: [String], near abandoned: Int) -> Bool {
-    let tail = baseline.suffix(6)
-    guard tail.count >= 2, let last = tail.last else { return false }
-    let landings = (positions[last] ?? []).filter {
-      $0 >= max(tail.count - 1, abandoned - 2) && $0 <= abandoned + RecognitionTracker.abandonedReach
-        && words[($0 + 1 - tail.count)...$0].elementsEqual(tail)
-    }
-    guard landings.count == 1 else { return false }
-    let length = zip(fresh.reversed(), words[...end].reversed()).prefix { $0 == $1 }.count
-    return end + 1 - length < landings[0]
-  }
-}
-
 public struct RecognitionUpdate: Equatable, Sendable {
   public enum Status: Equatable, Sendable {
     case advanced, held, staleGeneration, duplicateRevision
   }
   public var status: Status
   public var tokenIndex: Int
-  public internal(set) var recoveredPassage = false
 }
 public struct RecognitionTracker: Sendable {
   private struct Revision: Sendable {
     var words: [String]
     var isFinal: Bool
     var advanced: Bool
-    /// Words a whole-script recovery has already used; local matches do not credit words, so a
-    /// longer distant phrase can still override a provisional local match.
-    var creditedWords = 0
-    var audioEnd: TimeInterval = -.infinity
-    var rewindBaseline: [String] = []
-    var pending: PendingPassage?
-  }
-
-  private struct PendingPassage: Sendable {
-    var match: PhraseMatch
-    var words: [String]
-    var readyAt: TimeInterval
-    var needsMatchingContinuation: Bool
   }
   public private(set) var generation: UInt64
   public private(set) var tokenIndex: Int
@@ -434,17 +356,7 @@ public struct RecognitionTracker: Sendable {
   private var postSeekBaselined: Set<String> = []
   private var minimumSeekAudioStart: TimeInterval?
   private var acceptedAudio: [ClosedRange<TimeInterval>] = []
-  private var progressAudioEnd = -Double.infinity
-  /// A late cumulative transcript can keep describing the abandoned passage indefinitely.
-  /// During the lookahead, even a proven restart there waits for reconsideration.
-  private var recoveryHold: (until: TimeInterval, anchor: Int, abandoned: Int)?
-  /// Long enough for a recogniser whose words trail its submitted audio by several seconds; it only
-  /// blocks the abandoned stretch, so it never delays a genuine jump elsewhere.
-  static let recoveryLookahead: TimeInterval = 5
-  /// How far past the abandoned position a late hypothesis can still reach.
-  static let abandonedReach = 40
   private var matcher: PhraseMatcher
-  private var passageIndex: (script: [DocumentToken], index: PassageIndex)?
   /// `HeardWordList.scriptWords` for the last script seen. Same-storage arrays compare in O(1), so
   /// a caller passing one cached token array never refolds the whole script per result.
   private var scriptWordsCache: (script: [DocumentToken], words: Set<String>)?
@@ -462,8 +374,6 @@ public struct RecognitionTracker: Sendable {
     postSeekBaselined.removeAll()
     minimumSeekAudioStart = nil
     acceptedAudio.removeAll()
-    progressAudioEnd = -.infinity
-    recoveryHold = nil
     if let index { tokenIndex = max(0, index) }
   }
   public mutating func seek(to index: Int) {
@@ -471,28 +381,11 @@ public struct RecognitionTracker: Sendable {
     invalidate(startingAt: tokenIndex)
   }
   public mutating func reanchor(to index: Int, minimumAudioStart: TimeInterval) {
-    let abandoned = tokenIndex
     tokenIndex = max(0, index)
     acceptedAudio.removeAll()
-    progressAudioEnd = minimumAudioStart
     minimumSeekAudioStart = minimumAudioStart
-    recoveryHold = (minimumAudioStart + Self.recoveryLookahead, tokenIndex, abandoned)
     postSeekBaselined.removeAll()
     seekBaselines = revisions.mapValues(\.words)
-    for key in revisions.keys { revisions[key]?.pending = nil }
-  }
-
-  /// How many words this revision adds after the previous one's recent words, or nil when those
-  /// words (bar the last two, which may still be corrected) no longer read in order. Only the recent
-  /// tail counts, so an early rewrite such as "twenty five" to "25" does not hold a jump.
-  static func appendedAfterRecentTail(of old: [String], in new: [String]) -> Int? {
-    if new.starts(with: old) { return new.count - old.count }
-    let tail = old.suffix(12).dropLast(2)
-    guard !tail.isEmpty else { return max(0, new.count - old.count) }
-    guard new.count >= tail.count,
-      let start = (0...(new.count - tail.count)).last(where: { new[$0..<($0 + tail.count)].elementsEqual(tail) })
-    else { return nil }
-    return max(0, new.count - (start + tail.count + 2))
   }
   public mutating func consume(_ event: RecognitionEvent, script: [DocumentToken], allowsBackward: Bool = true)
     -> RecognitionUpdate
@@ -503,7 +396,7 @@ public struct RecognitionTracker: Sendable {
     -> RecognitionUpdate
   {
     guard !events.isEmpty else { return .init(status: .held, tokenIndex: tokenIndex) }
-    var candidates: [(event: RecognitionEvent, match: PhraseMatch, recovery: Bool)] = []
+    var candidates: [(RecognitionEvent, PhraseMatch)] = []
     var sawFresh = false
     var scriptWords: Set<String> = []
     if matcher.heardWords != nil {
@@ -519,10 +412,7 @@ public struct RecognitionTracker: Sendable {
       let text = matcher.heardWords?.rewrite(event.text, avoiding: scriptWords) ?? event.text
       let words = PrompterDocument(markdown: text, language: matcher.language).spokenTokens.map(\.normalised)
       let old = revisions[key]
-      let newAudio = old.map { event.audioEnd > $0.audioEnd } ?? true
-      let pending = old?.pending.flatMap { words.starts(with: $0.words) ? $0 : nil }
-      let canReconsider = pending.map { newAudio && event.audioEnd >= $0.readyAt } ?? false
-      if old?.words == words && old?.isFinal == event.isFinal && !canReconsider { continue }
+      if old?.words == words && old?.isFinal == event.isFinal { continue }
       var wordsToMatch = words
       if let baseline = seekBaselines[key] {
         // Audio the reader had already spoken before re-anchoring must not count again, and the
@@ -534,20 +424,20 @@ public struct RecognitionTracker: Sendable {
           event.audioEnd <= minimumSeekAudioStart || !postSeekBaselined.contains(key)
         {
           if event.audioEnd > minimumSeekAudioStart { postSeekBaselined.insert(key) }
-          revisions[key] = .init(words: words, isFinal: event.isFinal, advanced: false, audioEnd: event.audioEnd)
+          revisions[key] = .init(words: words, isFinal: event.isFinal, advanced: false)
           seekBaselines[key] = words
           sawFresh = true
           continue
         }
         guard words.starts(with: baseline) else {
-          revisions[key] = .init(words: words, isFinal: event.isFinal, advanced: false, audioEnd: event.audioEnd)
+          revisions[key] = .init(words: words, isFinal: event.isFinal, advanced: false)
           seekBaselines[key] = words
           sawFresh = true
           continue
         }
         wordsToMatch = Array(words.dropFirst(baseline.count))
       } else if let minimumSeekAudioStart, event.audioStart < minimumSeekAudioStart {
-        revisions[key] = .init(words: words, isFinal: event.isFinal, advanced: false, audioEnd: event.audioEnd)
+        revisions[key] = .init(words: words, isFinal: event.isFinal, advanced: false)
         seekBaselines[key] = words
         sawFresh = true
         continue
@@ -559,125 +449,42 @@ public struct RecognitionTracker: Sendable {
       var matcher = self.matcher
       matcher.runStarts = max(Self.recentRunStarts, words.count - unchanged)
       wordsToMatch = Array(wordsToMatch.suffix(max(matcher.runStarts, matcher.forwardEvidenceLimit) + 8))
-      let appendedWords = old.flatMap { words.starts(with: $0.words) ? words.dropFirst($0.words.count) : nil }
-      let credited = old?.creditedWords ?? 0
-      let hasAudioRange = event.audioEnd > event.audioStart
-      // With overlapping audio, the words already observed at the accepted frontier form a
-      // baseline. Align its text so an early insertion cannot masquerade as freshly spoken words.
-      let rewindBaseline = if let old {
-        old.audioEnd <= progressAudioEnd ? old.words : old.rewindBaseline
-      } else {
-        hasAudioRange && event.audioStart < progressAudioEnd ? words : []
-      }
-      revisions[key] = .init(words: words, isFinal: event.isFinal, advanced: old?.advanced ?? false,
-        creditedWords: credited, audioEnd: event.audioEnd, rewindBaseline: rewindBaseline, pending: pending)
+      let appendedWords = old.flatMap { words.starts(with: $0.words) ? Array(words.dropFirst($0.words.count)) : nil }
+      let appended = appendedWords.map { $0.count >= matcher.minimumBackwardTokens } ?? false
+      revisions[key] = .init(words: words, isFinal: event.isFinal, advanced: old?.advanced ?? false)
       sawFresh = true
-      let added: Int? = if let old {
-        appendedWords?.count ?? Self.appendedAfterRecentTail(of: old.words, in: words)
-      } else {
-        words.count
-      }
-      let freshAudio = !hasAudioRange || event.audioEnd > progressAudioEnd
-      let rewindCount = allowsBackward && freshAudio
-        ? min(wordsToMatch.count, Self.appendedAfterRecentTail(of: rewindBaseline, in: words) ?? 0) : 0
-      let ordinary = matcher.match(recognised: wordsToMatch, script: script, currentIndex: tokenIndex)
-      if let ordinary {
-        if ordinary.direction == .backward {
-          if newAudio || !hasAudioRange, let added, added > 0, rewindCount >= matcher.minimumBackwardTokens,
-            let fresh = matcher.match(recognised: Array(wordsToMatch.suffix(rewindCount)), script: script, currentIndex: tokenIndex),
-            fresh.direction == .backward
-          {
-            candidates.append((event, fresh, false))
-          }
-        } else if !(old?.advanced == true && appendedWords?.isEmpty == false
-          && appendedWords?.allSatisfy { matcher.common.contains($0) } == true
-          && ordinary.tokenIndex - tokenIndex > (appendedWords?.count ?? 0))
-        {
-          candidates.append((event, ordinary, false))
-        }
-      }
-      // Keep the whole-script search open across local progress. A quarantined rewrite can only
-      // contribute the words after it until a later callback confirms its exact continuation.
-      let rewriteFloor = pending.flatMap { $0.needsMatchingContinuation ? $0.words.count : nil } ?? 0
-      let recoveryFloor = max(credited, rewriteFloor)
-      let freshCount = min(max(0, words.count - recoveryFloor), wordsToMatch.count)
-      if freshCount >= PassageIndex.minimumWords, added != 0 {
-        if passageIndex?.script != script { passageIndex = (script, PassageIndex(script, key: matcher.key)) }
-        let fresh = wordsToMatch.suffix(freshCount).map(matcher.key)
-        if let passages = passageIndex?.index,
-          let recovered = passages.recover(fresh[...], from: tokenIndex, rewindWords: rewindCount, common: matcher.common)
-        {
-          var readyAt = -Double.infinity
-          if let hold = recoveryHold, isAbandoned(recovered.tokenIndex),
-            let minimumSeekAudioStart, event.audioStart < minimumSeekAudioStart
-          {
-            if seekBaselines[key].map({
-                passages.restarts(fresh[...], endingAt: recovered.tokenIndex, baseline: $0.map(matcher.key), near: hold.abandoned)
-              }) == true
-            {
-              readyAt = hold.until
-            } else {
-              readyAt = .infinity
-            }
-          }
-          if readyAt < .infinity {
-            if newAudio, added != nil, event.audioEnd >= readyAt {
-              candidates.append((event, recovered, true))
-            } else {
-              let appendedAfterAnchor = seekBaselines[key] != nil
-                && (appendedWords?.count ?? 0) >= PassageIndex.minimumWords
-              let uncertainSpeech = !newAudio || (added == nil && recovered.direction == .backward)
-              revisions[key]?.pending = .init(match: recovered, words: words, readyAt: readyAt,
-                needsMatchingContinuation: uncertainSpeech && !appendedAfterAnchor)
-            }
-          }
-        }
-      }
-      if canReconsider, let pending {
-        var match = pending.match
-        let directionStillApplies = match.direction == .forward ? match.tokenIndex > tokenIndex + 8
-          : rewindCount >= PassageIndex.minimumWords && tokenIndex - match.tokenIndex >= 8
-        if directionStillApplies {
-          let following = script.dropFirst(match.tokenIndex + 1).lazy.map { matcher.key($0.normalised) }
-          let continuation = zip(words.dropFirst(pending.words.count).lazy.map(matcher.key), following)
-            .prefix { $0 == $1 }.count
-          if !pending.needsMatchingContinuation || continuation >= PassageIndex.minimumWords {
-            match.tokenIndex += continuation
-            if match.direction == .forward || tokenIndex - match.tokenIndex >= 8 {
-              candidates.append((event, match, true))
-            }
-          }
-        }
+      if let match = matcher.match(recognised: wordsToMatch, script: script, currentIndex: tokenIndex),
+        !(match.direction == .backward && (!allowsBackward || old?.advanced == true && !appended))
+          && !(match.direction == .forward && old?.advanced == true
+            && appendedWords?.isEmpty == false
+            && appendedWords?.allSatisfy { matcher.common.contains($0) } == true
+            && match.tokenIndex - tokenIndex > (appendedWords?.count ?? 0))
+      {
+        candidates.append((event, match))
       }
       if let extended = matcher.forwardExtension(
         words: wordsToMatch, script: script, currentIndex: tokenIndex)
       {
-        candidates.append((event, extended, false))
+        candidates.append((event, extended))
       }
       if let onset = matcher.onsetCredit(words: wordsToMatch, script: script, currentIndex: tokenIndex) {
-        candidates.append((event, onset, false))
+        candidates.append((event, onset))
       }
     }
     guard events.contains(where: { $0.generation == generation }) else {
       return .init(status: .staleGeneration, tokenIndex: tokenIndex)
     }
     guard sawFresh else { return .init(status: .duplicateRevision, tokenIndex: tokenIndex) }
-    // A cumulative result needs exact evidence to revisit the abandoned stretch. A segment
-    // recorded entirely after the re-anchor can follow speech there in the ordinary way.
-    if let minimumSeekAudioStart {
-      candidates.removeAll {
-        !$0.recovery && $0.event.audioStart < minimumSeekAudioStart
-          && abs($0.match.tokenIndex - tokenIndex) > 12 && isAbandoned($0.match.tokenIndex)
-      }
-    }
     candidates.sort {
-      if $0.recovery != $1.recovery { return $0.recovery }
-      return $0.match.score == $1.match.score
-        ? $0.match.tokenIndex > $1.match.tokenIndex : $0.match.score > $1.match.score
+      $0.1.score == $1.1.score ? $0.1.tokenIndex > $1.1.tokenIndex : $0.1.score > $1.1.score
     }
     guard let winner = candidates.first else { return .init(status: .held, tokenIndex: tokenIndex) }
-    if winner.event.audioEnd > winner.event.audioStart {
-      let range = winner.event.audioStart...winner.event.audioEnd
+    if winner.1.direction == .forward && winner.1.tokenIndex > tokenIndex {
+      let key = "\(winner.0.localeIdentifier)|\(winner.0.replacementID)"
+      revisions[key]?.advanced = true
+    }
+    if winner.0.audioEnd > winner.0.audioStart {
+      let range = winner.0.audioStart...winner.0.audioEnd
       if acceptedAudio.contains(where: { existing in
         let overlap = max(
           0, min(existing.upperBound, range.upperBound) - max(existing.lowerBound, range.lowerBound)
@@ -688,28 +495,9 @@ public struct RecognitionTracker: Sendable {
       }) {
         return .init(status: .duplicateRevision, tokenIndex: tokenIndex)
       }
-      if winner.event.isFinal { acceptedAudio.append(range) }
+      if winner.0.isFinal { acceptedAudio.append(range) }
     }
-    if winner.match.tokenIndex != tokenIndex {
-      let key = "\(winner.event.localeIdentifier)|\(winner.event.replacementID)"
-      if var revision = revisions[key] {
-        revision.advanced = true
-        revision.rewindBaseline = revision.words
-        revision.pending = nil
-        if winner.recovery { revision.creditedWords = max(revision.creditedWords, revision.words.count) }
-        revisions[key] = revision
-      }
-      progressAudioEnd = max(progressAudioEnd, winner.event.audioEnd)
-      // Speech confirmed near the new anchor: this recogniser has caught up with the reader.
-      if !winner.recovery, let hold = recoveryHold, abs(winner.match.tokenIndex - hold.anchor) <= 12 { recoveryHold = nil }
-    }
-    if winner.recovery, isAbandoned(winner.match.tokenIndex) { recoveryHold = nil }
-    tokenIndex = winner.match.tokenIndex
-    return .init(status: .advanced, tokenIndex: tokenIndex, recoveredPassage: winner.recovery)
-  }
-
-  private func isAbandoned(_ index: Int) -> Bool {
-    guard let hold = recoveryHold else { return false }
-    return (hold.abandoned...(hold.abandoned + Self.abandonedReach)).contains(index)
+    tokenIndex = winner.1.tokenIndex
+    return .init(status: .advanced, tokenIndex: tokenIndex)
   }
 }

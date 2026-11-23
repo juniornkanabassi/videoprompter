@@ -698,8 +698,11 @@ struct FormattedMarkdownEditModel {
       guard let position = value as? AttributedString.MarkdownSourcePosition,
         let positionRange = NSRange(position, in: source)
       else { return }
-      let visible = rendered.attributedSubstring(from: range).string as NSString
       let raw = source as NSString
+      // Foundation can report a position outside this source (NSNotFound next to a `~~~` fence);
+      // leave the run to the monotonic alignment below rather than search an invalid range.
+      guard positionRange.location != NSNotFound, NSMaxRange(positionRange) <= raw.length else { return }
+      let visible = rendered.attributedSubstring(from: range).string as NSString
       let found = raw.range(of: visible as String, options: [], range: positionRange)
       guard found.location != NSNotFound, found.length == range.length else { return }
       for index in 0..<range.length { result[range.location + index] = base + found.location + index }
