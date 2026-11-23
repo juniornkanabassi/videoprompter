@@ -263,7 +263,7 @@ import PrompterCore
       }
       let shared = SharedCameraSession.shared
       shared.select(uid)
-      shared.takeInProgress = true
+      if self === Self.shared { shared.takeInProgress = true }
       shared.retain()
       let attached = await withCheckedContinuation { continuation in
         shared.reconfigure { session in
