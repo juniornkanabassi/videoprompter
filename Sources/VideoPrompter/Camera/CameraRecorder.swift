@@ -19,7 +19,10 @@ import PrompterCore
   }
   // Internal so offscreen fixtures can exercise every lifecycle without opening hardware.
   @Published var phase = Phase.idle {
-    didSet { if phase != oldValue && phase != .idle { announce(phase.message) } }
+    didSet {
+      if phase != oldValue && phase != .idle { announce(phase.message) }
+      if self === Self.shared { SharedCameraSession.shared.takeInProgress = phase != .idle }
+    }
   }
   var isRecording: Bool { phase == .recording }
   var isBusy: Bool { phase == .preparing || phase == .waitingForFrames || phase == .saving }
