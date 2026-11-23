@@ -722,10 +722,17 @@ struct PresenterEditingSurface: View {
   /// How dark the picture must be behind editable text, counting the stage's own backdrop: white text
   /// over a pure white frame then keeps about 4.7:1 contrast before its halo.
   static let minimumDarkness = 0.55
-  /// The extra black inside the box that brings the stage's darkness up to `minimumDarkness`.
-  static func textScrim(backdrop: Double) -> Double {
-    let through = 1 - min(1, max(0, backdrop))
-    return through > 0 ? max(0, 1 - (1 - minimumDarkness) / through) : 0
+  /// The extra black inside the box that keeps every colour channel behind the words at or below
+  /// `1 - minimumDarkness`, over a white frame: the backdrop colour at its opacity, plus the frame
+  /// showing through. `brightness` is the backdrop colour's brightest channel, 0 for black.
+  static func textScrim(backdrop: Double, brightness: Double = 0) -> Double {
+    let opacity = min(1, max(0, backdrop))
+    let behind = min(1, max(0, brightness)) * opacity + (1 - opacity)
+    return behind > 0 ? max(0, 1 - (1 - minimumDarkness) / behind) : 0
+  }
+  static func brightness(hex: String) -> Double {
+    guard let colour = NSColor(hex: hex)?.usingColorSpace(.sRGB) else { return 0 }
+    return Double(max(colour.redComponent, colour.greenComponent, colour.blueComponent))
   }
 
   var body: some View {
@@ -750,7 +757,8 @@ struct PresenterEditingSurface: View {
       }
       // The camera shows through at the reading darkness, but never brighter than `minimumDarkness`
       // behind the words, so white text still reads over a bright frame. The header band stays solid.
-      .background(shape.fill(.black.opacity(overVideo ? Self.textScrim(backdrop: backdrop) : 0)))
+      .background(shape.fill(.black.opacity(overVideo
+        ? Self.textScrim(backdrop: backdrop, brightness: Self.brightness(hex: settings.backgroundColorHex)) : 0)))
       .clipShape(shape)
       // A plain 1 pt edge, and a soft yellow ring for focus, so Save keeps the strongest yellow.
       .overlay(shape.stroke(.white.opacity(0.3), lineWidth: 1))
