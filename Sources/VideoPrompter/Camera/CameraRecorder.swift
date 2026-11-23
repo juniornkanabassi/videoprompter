@@ -21,7 +21,8 @@ import PrompterCore
   @Published var phase = Phase.idle {
     didSet {
       if phase != oldValue && phase != .idle { announce(phase.message) }
-      if self === Self.shared { SharedCameraSession.shared.takeInProgress = phase != .idle }
+      // Not while preparing: `start` first lets `select` reattach a returned camera, then holds the inputs.
+      if self === Self.shared, phase != .preparing { SharedCameraSession.shared.takeInProgress = phase != .idle }
     }
   }
   var isRecording: Bool { phase == .recording }
@@ -262,6 +263,7 @@ import PrompterCore
       }
       let shared = SharedCameraSession.shared
       shared.select(uid)
+      shared.takeInProgress = true
       shared.retain()
       let attached = await withCheckedContinuation { continuation in
         shared.reconfigure { session in

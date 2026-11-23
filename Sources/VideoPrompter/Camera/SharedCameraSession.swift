@@ -35,9 +35,10 @@ struct CameraReconnect: Equatable {
   mutating func lost(_ uid: String?, attached: String?) { if let uid, uid == attached { pending = uid } }
   /// Cleared only once the returned camera's new input is attached, or another choice replaced it.
   mutating func selected(_ uid: String?, attached: Bool) { if uid != pending || attached { pending = nil } }
-  /// The camera to attach again now: back, still the attached one, and no take running.
+  /// The camera to attach again now: back, still the attached one (or nothing attached after an
+  /// attempt failed), and no take running.
   func due(attached: String?, takeInProgress: Bool, present: (String) -> Bool) -> String? {
-    guard !takeInProgress, let pending, attached == pending, present(pending) else { return nil }
+    guard !takeInProgress, let pending, attached == pending || attached == nil, present(pending) else { return nil }
     return pending
   }
 }
@@ -204,6 +205,14 @@ struct CameraReconnect: Equatable {
   func retain() { if holders.retain() { setRunning(true) } }
   func release() { if holders.release() { setRunning(false) } }
 
+  /// The session would not take `uid`'s input: nothing is attached, and a returned camera's
+  /// reconnect stays due for the next connection or the end of a take.
+  private func inputRefused(_ uid: String?, wasPending: Bool) {
+    guard attachedUID == uid else { return }
+    attachedUID = nil
+    if wasPending { reconnect.lost(uid, attached: uid) }
+  }
+
   func select(_ uid: String?) {
     guard uid != attachedUID || reconnect.forces(uid, attached: attachedUID, takeInProgress: takeInProgress) else { return }
     let session = self.session
@@ -211,6 +220,7 @@ struct CameraReconnect: Equatable {
     let input = CaptureAccess.mayUse(.video) ? device.flatMap { try? CaptureAccess.deviceInput($0, media: .video) } : nil
     // Remember the camera only once it is really attached: selected before access was granted,
     // the input fails, and remembering it anyway left the picture black until relaunch.
+    let wasPending = reconnect.pending == uid
     attachedUID = input != nil && AVCaptureDevice.authorizationStatus(for: .video) == .authorized ? uid : nil
     reconnect.selected(uid, attached: attachedUID != nil)
     let running = holders.count > 0
@@ -221,8 +231,10 @@ struct CameraReconnect: Equatable {
       let signal = device.map { (device: $0, format: $0.activeFormat, duration: $0.activeVideoMinFrameDuration) }
       session.beginConfiguration()
       session.inputs.forEach(session.removeInput)
-      if let input, session.canAddInput(input) { session.addInput(input) }
+      let added = input.map { session.canAddInput($0) } ?? false
+      if let input, added { session.addInput(input) }
       session.commitConfiguration()
+      if input != nil, !added { Task { @MainActor in self.inputRefused(uid, wasPending: wasPending) } }
       exposure?.restoreConnectionOrientation()
       auto?.restoreConnectionOrientation()
       probe.pin(signal, in: session)

@@ -78,6 +78,41 @@ final class CameraTests: XCTestCase {
     XCTAssertNil(reconnect.pending)
   }
 
+  func testAFailedReattachIsTriedAgainWithNothingAttached() {
+    let cam = "89:0ca06470:00000000:Video"
+    var reconnect = CameraReconnect()
+    reconnect.lost(cam, attached: cam)
+    XCTAssertEqual(reconnect.due(attached: cam, takeInProgress: false, present: { _ in true }), cam)
+    // The first attempt could not open an input, so the session has nothing attached.
+    reconnect.selected(cam, attached: false)
+    XCTAssertEqual(reconnect.due(attached: nil, takeInProgress: false, present: { _ in true }), cam)
+    XCTAssertNil(reconnect.due(attached: "another", takeInProgress: false, present: { _ in true }))
+  }
+
+  func testRecordLetsSelectReattachAReturnedCameraBeforeHoldingTheInputs() {
+    let recorder = CameraRecorder.shared
+    let session = SharedCameraSession.shared
+    recorder.phase = .preparing
+    defer { recorder.phase = .idle }
+    XCTAssertFalse(session.takeInProgress, "select still reattaches while the take prepares")
+    var reconnect = CameraReconnect()
+    reconnect.lost("cam", attached: "cam")
+    XCTAssertTrue(reconnect.forces("cam", attached: "cam", takeInProgress: session.takeInProgress))
+    recorder.phase = .waitingForFrames
+    XCTAssertTrue(session.takeInProgress)
+  }
+
+  func testTheReturnCheckStopsWhenTheChosenCameraIsBack() {
+    let model = CameraModel(defaults: defaults())
+    let camera = CameraDevice(uid: "89:0ca06470:00000000:Video", name: "Cam A")
+    model.returnProbe = { _ in false }
+    model.selectedUID = camera.uid
+    model.refreshDevices(cameras)
+    XCTAssertTrue(model.isWatchingForReturnedCamera)
+    model.refreshDevices(cameras + [camera])
+    XCTAssertFalse(model.isWatchingForReturnedCamera)
+  }
+
   func testTheRecordersTakeHoldsTheSharedSessionsInputs() {
     let recorder = CameraRecorder.shared
     let session = SharedCameraSession.shared

@@ -439,8 +439,9 @@ enum PresenterDisplayMode: String, Codable, CaseIterable, Identifiable {
     if next != devices { devices = next }
     if connectedSelectedUID == nil {
       if selectedUID != nil { watchForReturnedCamera() }
-    } else if returnedAfterRestart {
+    } else {
       returnedAfterRestart = false
+      returnCheck?.cancel(); returnCheck = nil
     }
   }
 
