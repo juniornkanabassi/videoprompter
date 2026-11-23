@@ -1,4 +1,5 @@
 import AppKit
+import PrompterCore
 import XCTest
 @testable import VideoPrompter
 
@@ -146,5 +147,56 @@ final class EditorBlankLineTests: XCTestCase {
     XCTAssertEqual(Double(small), Double(large), accuracy: 6)
     // About two characters an em in ordinary prose.
     XCTAssertTrue((45...80).contains(small), "\(small)")
+  }
+
+  func testSelectAllDeleteWithAnEmptyCodeBlockLeavesAnEmptyFileThatTakesTyping() throws {
+    for script in ["```\n```", "```\n\n```", "Intro.\n\n```\n```\n", "```\n```\n\nAfter.", "Intro.\n```\n\n```", "```\n```\n"] {
+      let model = FormattedMarkdownEditModel(markdown: script)
+      let length = (model.rendered().string as NSString).length
+      guard length > 0 else { XCTAssertTrue(script.hasPrefix("```\n") && script.hasSuffix("```")); continue }
+      let empty = try XCTUnwrap(model.replacing(NSRange(location: 0, length: length), with: ""), script.debugDescription)
+      XCTAssertEqual(empty.markdown, "", script.debugDescription)
+      let typed = try XCTUnwrap(empty.replacing(NSRange(location: 0, length: 0), with: "Hello"))
+      XCTAssertEqual(typed.markdown, "Hello")
+    }
+  }
+
+  func testTypingOverTheBlankLineBelowACodeBlockKeepsItsClosingFence() throws {
+    let script = "Code next.\n\n```\nlet x = 1\n```\n\nAfter code."
+    let model = FormattedMarkdownEditModel(markdown: script)
+    let shown = model.rendered().string as NSString
+    let after = shown.range(of: "After code.").location
+    // Select the blank line's break under the code block and type over it.
+    if let next = model.replacing(NSRange(location: after - 1, length: 1), with: "x") {
+      XCTAssertTrue(next.markdown.contains("let x = 1\n```"), next.markdown.debugDescription)
+      XCTAssertTrue(next.markdown.hasSuffix("After code."), next.markdown.debugDescription)
+    }
+    for index in 0..<shown.length {
+      for length in 1...min(3, shown.length - index) {
+        guard let next = model.replacing(NSRange(location: index, length: length), with: "x") else { continue }
+        XCTAssertEqual(next.markdown.components(separatedBy: "```").count, 3,
+          "fence lost replacing \(index)+\(length): \(next.markdown.debugDescription)")
+      }
+    }
+  }
+
+  func testWindowsLineEndingsKeepTheirParagraphsAndBytes() throws {
+    let unix = "# Title\n\nOne line\nand its second.\n\nTwo."
+    let windows = unix.replacingOccurrences(of: "\n", with: "\r\n")
+    let model = FormattedMarkdownEditModel(markdown: windows)
+    XCTAssertEqual(model.rendered().string, FormattedMarkdownEditModel(markdown: unix).rendered().string)
+    XCTAssertEqual(PrompterDocument(markdown: windows).blocks.count, 3)
+    let shown = model.rendered().string as NSString
+    let two = shown.range(of: "Two.").location
+    let next = try XCTUnwrap(model.replacing(NSRange(location: two, length: 0), with: "And "))
+    XCTAssertEqual(next.markdown, windows.replacingOccurrences(of: "Two.", with: "And Two."))
+    // Typing at a line's end goes before its "\r\n"; Return writes "\r\n"; Backspace on a blank line takes a whole one.
+    let second = shown.range(of: "second.").location + 7
+    XCTAssertEqual(try XCTUnwrap(model.replacing(NSRange(location: second, length: 0), with: "!")).markdown,
+      windows.replacingOccurrences(of: "second.", with: "second.!"))
+    XCTAssertEqual(try XCTUnwrap(model.replacing(NSRange(location: second, length: 0), with: "\n")).markdown,
+      windows.replacingOccurrences(of: "second.", with: "second.\r\n"))
+    XCTAssertEqual(try XCTUnwrap(model.replacing(NSRange(location: two - 1, length: 1), with: "")).markdown,
+      windows.replacingOccurrences(of: "second.\r\n\r\n", with: "second.\r\n"))
   }
 }

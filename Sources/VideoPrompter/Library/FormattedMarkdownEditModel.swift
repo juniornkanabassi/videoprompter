@@ -69,10 +69,20 @@ struct FormattedMarkdownEditModel {
       let trimmed = line.trimmingCharacters(in: .whitespaces)
       return trimmed.hasPrefix("```") || trimmed.hasPrefix("~~~")
     }
+    // A Windows line ending shows as one line break, mapped to its "\r" so that typing at a line's
+    // end goes before the whole ending; the file keeps its "\r\n".
     func appendLiteral(_ range: NSRange) {
       guard range.length > 0 else { return }
-      output.append(NSAttributedString(string: source.substring(with: range)))
-      offsets += (range.location..<(range.location + range.length)).map(Optional.some)
+      let units = Array(source.substring(with: range).utf16)
+      var kept: [UInt16] = []
+      var index = 0
+      while index < units.count {
+        offsets.append(range.location + index)
+        let crlf = units[index] == 13 && index + 1 < units.count && units[index + 1] == 10
+        kept.append(crlf ? 10 : units[index])
+        index += crlf ? 2 : 1
+      }
+      output.append(NSAttributedString(string: String(utf16CodeUnits: kept, count: kept.count)))
     }
 
     for block in document.blocks {
@@ -90,9 +100,11 @@ struct FormattedMarkdownEditModel {
       let boxStart = output.length
       var title = NSRange(location: boxStart, length: 0)
       var lineOffset = block.sourceRange.location
-      let lines = block.rawMarkdown.split(separator: "\n", omittingEmptySubsequences: false)
+      // UTF-16 line feeds: a Swift String treats "\r\n" as one character.
+      let lines = (block.rawMarkdown as NSString).components(separatedBy: "\n")
       for (index, line) in lines.enumerated() {
-        let raw = String(line)
+        let ending = line.hasSuffix("\r") ? 2 : 1
+        let raw = ending == 2 ? String(line.dropLast()) : line
         if block.kind == .code {
           let fence = isFence(raw)
           if !fence {
@@ -104,7 +116,7 @@ struct FormattedMarkdownEditModel {
           lineOffset += (raw as NSString).length
           if index < lines.count - 1 {
             if !fence && !isFence(lines[index + 1]) { output.append(NSAttributedString(string: "\n")); offsets.append(lineOffset) }
-            lineOffset += 1
+            lineOffset += ending
           }
           continue
         }
@@ -172,7 +184,7 @@ struct FormattedMarkdownEditModel {
         if index < lines.count - 1 {
           output.append(NSAttributedString(string: "\n"))
           offsets.append(lineOffset)
-          lineOffset += 1
+          lineOffset += ending
         }
       }
       if isCallout {
@@ -467,12 +479,20 @@ struct FormattedMarkdownEditModel {
     } else {
       return nil
     }
+    // A shown line break is a whole "\r\n" in a Windows file, and a new one is written the same way.
+    let text = markdown as NSString
+    let crlf = text.range(of: "\r\n").location != NSNotFound
+    let runs = mergingCalloutPrefixes(runs.map { run in
+      let end = NSMaxRange(run)
+      return end > 0 && end < text.length && text.character(at: end - 1) == 13 && text.character(at: end) == 10
+        ? NSRange(location: run.location, length: run.length + 1) : run
+    })
     // Inside a callout a new line stays in it, and a removed line break takes the next line's
     // hidden `> ` with it, so the callout's lines are never split or left with a stray `>`.
-    let runs = mergingCalloutPrefixes(runs)
     func attempt(_ runs: [NSRange]) -> FormattedMarkdownEditModel? {
-      let literalText = callout(containing: runs[0].location) == nil
+      var literalText = callout(containing: runs[0].location) == nil
         ? literal : literal.replacingOccurrences(of: "\n", with: "\n> ")
+      if crlf { literalText = literalText.replacingOccurrences(of: "\n", with: "\r\n") }
       let source = NSMutableString(string: markdown)
       for run in runs.dropFirst().reversed() { source.replaceCharacters(in: run, with: "") }
       source.replaceCharacters(in: runs[0], with: literalText)
@@ -483,9 +503,15 @@ struct FormattedMarkdownEditModel {
     // would leave its delimiters behind (`****`, `[](url)`), so those go too. Each try is accepted
     // only when the re-rendered text is exactly what was asked for.
     guard visibleRange.length > 0, let first = runs.first, let last = runs.last else { return attempt(runs) }
-    // Deleting only line breaks (Backspace on a blank line) removes only those line breaks from the file.
-    // The fallbacks below could also take a hidden code fence with them and still render the same text.
-    if replacement.isEmpty, (renderedSource.string as NSString).substring(with: visibleRange).allSatisfy({ $0 == "\n" }) {
+    let whole = NSRange(location: 0, length: (markdown as NSString).length)
+    // Select All, then Delete: an empty file, with nothing hidden (a code fence, a `#`) left behind
+    // to swallow what is typed next.
+    if replacement.isEmpty, visibleRange.location == 0, visibleRange.length == sourceOffsets.count {
+      return FormattedMarkdownEditModel(markdown: "")
+    }
+    // Deleting or replacing only line breaks (a blank line) changes only those line breaks in the
+    // file. The fallbacks below could also take a hidden code fence with them and render the same text.
+    if (renderedSource.string as NSString).substring(with: visibleRange).allSatisfy({ $0 == "\n" }) {
       return attempt(runs)
     }
     // One character (Backspace, Delete) is the common case, and needs none of the fallbacks.
@@ -494,16 +520,26 @@ struct FormattedMarkdownEditModel {
     var start = first.location, end = NSMaxRange(last)
     let span = NSRange(location: start, length: end - start)
     while start > 0, !claimed.contains(start - 1) { start -= 1 }
-    while end < (markdown as NSString).length, !claimed.contains(end) { end += 1 }
+    while end < whole.length, !claimed.contains(end) { end += 1 }
     let extended = NSRange(location: start, length: end - start)
+    // Hidden Markdown taken with the selection is a delimiter of the selected text, never a code
+    // fence: losing one turns the rest of the script into code with the same visible text.
+    let source = markdown as NSString
+    func fences(_ range: NSRange) -> Int {
+      let text = source.substring(with: range)
+      return text.components(separatedBy: "```").count + text.components(separatedBy: "~~~").count - 2
+    }
+    let selectedFences = runs.reduce(0) { $0 + fences($1) }
+    func keepsFences(_ range: NSRange) -> Bool { fences(range) == selectedFences }
     // Select All across several lines, then type: a fresh script, not one that inherits the old
     // first heading. (One formatted line keeps its formatting, as replacing any selection does.)
     if visibleRange.location == 0, visibleRange.length == sourceOffsets.count, renderedSource.string.contains("\n"),
-      let next = attempt([NSRange(location: 0, length: (markdown as NSString).length)]) { return next }
-    if replacement.isEmpty, start < span.location, end > NSMaxRange(span), let next = attempt([extended]) { return next }
+      let next = attempt([whole]) { return next }
+    if replacement.isEmpty, start < span.location, end > NSMaxRange(span), keepsFences(extended),
+      let next = attempt([extended]) { return next }
     if let next = attempt(runs) { return next }
-    if runs.count > 1, let next = attempt([span]) { return next }
-    return attempt([extended])
+    if runs.count > 1, keepsFences(span), let next = attempt([span]) { return next }
+    return keepsFences(extended) ? attempt([extended]) : nil
   }
 
   /// Source positions may be absent from literal runs. Accept a fallback alignment
@@ -590,7 +626,10 @@ struct FormattedMarkdownEditModel {
     if index == sourceOffsets.count { return [(markdown as NSString).length] }
     guard let next = sourceOffsets[index] else { return [] }
     if index > 0, let previous = sourceOffsets[index - 1], previous + 1 <= next {
-      return previous + 1 == next ? [next] : [previous + 1, next]
+      let text = markdown as NSString
+      // Never between the two halves of a Windows line ending.
+      let insideCRLF = text.character(at: previous) == 13 && text.character(at: previous + 1) == 10
+      return previous + 1 == next || insideCRLF ? [next] : [previous + 1, next]
     }
     return [next]
   }

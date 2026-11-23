@@ -72,7 +72,9 @@ public struct PrompterDocument: Codable, Hashable, Sendable {
     var end = 0
     var inFence = false
     var inCallout = false
-    let lines = markdown.split(separator: "\n", omittingEmptySubsequences: false)
+    // Split on UTF-16 line feeds: a Swift String treats "\r\n" as one character, so a Windows file
+    // would otherwise be one line. Each line keeps its "\r", so offsets stay those of the file.
+    let lines = ns.components(separatedBy: "\n")
     var cursor = 0
     func append(_ lower: Int, _ upper: Int) {
       guard upper > lower else { return }
@@ -97,10 +99,10 @@ public struct PrompterDocument: Codable, Hashable, Sendable {
       }
       result.append(Draft(kind: kind, range: UTF16SourceRange(location: lower, length: upper - lower), text: text))
     }
-    for (i, sub) in lines.enumerated() {
-      let line = String(sub)
+    for (i, line) in lines.enumerated() {
       let length = (line as NSString).length
-      let trimmed = line.trimmingCharacters(in: .whitespaces)
+      let content = line.hasSuffix("\r") ? length - 1 : length
+      let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
       let fence = trimmed.hasPrefix("```") || trimmed.hasPrefix("~~~")
       if trimmed.isEmpty && !inFence {
         if let s = start { append(s, end) }
@@ -117,7 +119,7 @@ public struct PrompterDocument: Codable, Hashable, Sendable {
           start = cursor
           inCallout = opensCallout
         }
-        end = cursor + length
+        end = cursor + content
         if fence { inFence.toggle() }
       }
       cursor += length + (i < lines.count - 1 ? 1 : 0)
