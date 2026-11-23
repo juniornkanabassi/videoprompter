@@ -8,6 +8,7 @@ struct EditorTextControls: View {
   var body: some View {
     ReadingChoice(title: "Editor font", values: [""] + AvailableFonts.editor, names: ["Same as presenter"] + AvailableFonts.editor,
       selection: $store.previewFontName, zoom: store.uiZoom)
+    EditorColumnChoice(store: store)
     VStack(alignment: .leading, spacing: Space.xs) {
       Text("Editor text size")
       Text("\(Int(store.previewFontSize)) pt").font(UIType.secondary).monospacedDigit()
@@ -36,6 +37,6 @@ struct EditorTextPopover: View {
       footer: { Text("Changes only the writing surface.").font(.callout).foregroundStyle(.primary) }
     }
       .formStyle(.grouped).uiZoom(store.uiZoom)
-      .frame(width: min(560, 320 * store.uiZoom), height: min(540, 280 * store.uiZoom))
+      .frame(width: min(560, 320 * store.uiZoom), height: min(600, 320 * store.uiZoom))
   }
 }

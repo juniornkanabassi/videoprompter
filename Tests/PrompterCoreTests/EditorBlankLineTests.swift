@@ -207,4 +207,20 @@ final class EditorBlankLineTests: XCTestCase {
     XCTAssertEqual(try XCTUnwrap(model.replacing(NSRange(location: two - 1, length: 1), with: "")).markdown,
       windows.replacingOccurrences(of: "second.\r\n\r\n", with: "second.\r\n"))
   }
+
+  /// The grips are big enough to hit, no taller than that, and never over the scroll bar.
+  func testColumnGripsAreBoundedAndClearOfTheScrollBar() {
+    XCTAssertGreaterThanOrEqual(LibraryScriptEditor.gripSize.width, 20)
+    XCTAssertGreaterThanOrEqual(LibraryScriptEditor.gripSize.height, 44)
+    XCTAssertLessThan(LibraryScriptEditor.gripSize.height, 100)
+    let padding: CGFloat = 24, full: CGFloat = 900, lane: CGFloat = 15, half = LibraryScriptEditor.gripSize.width / 2
+    for width in stride(from: CGFloat(300), through: full, by: 2) {
+      let places = LibraryScriptEditor.gripCentres(padding: padding, full: full, width: width, scrollerLane: lane)
+      let trailing = (places.trailing - half)...(places.trailing + half)
+      XCTAssertFalse(trailing.overlaps((padding + full - lane + 0.5)...(padding + full - 0.5)), "\(width)")
+      // Outside the column's own edges, so an idle grip never sits on a letter.
+      XCTAssertLessThanOrEqual(places.leading + half, padding + (full - width) / 2)
+      XCTAssertGreaterThanOrEqual(places.trailing - half, padding + (full + width) / 2)
+    }
+  }
 }
