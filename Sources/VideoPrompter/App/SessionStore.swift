@@ -139,7 +139,7 @@ final class SessionStore: ObservableObject {
   private var rewindVotes: [String: (position: Int, audioEnd: Double, received: TimeInterval)] = [:]
   private var pairedAudioFrontier = -Double.infinity
   private var rewindAudioFloor = -Double.infinity
-  private var pairedTrackers: [String: RecognitionTracker] = [:]
+  private(set) var pairedTrackers: [String: RecognitionTracker] = [:]
   private var runTask: Task<Void, Never>?
   private var latestAudioEnd: TimeInterval = 0
   /// Monotonic seconds. Injectable so Manual's timeline is tested without sleeping.
@@ -688,10 +688,13 @@ final class SessionStore: ObservableObject {
     if (settings.speechEngine == "parakeet" || settings.speechEngine.hasPrefix("both")) {
       guard event.audioEnd >= rewindAudioFloor else { return }
       // Keep the warm Apple history current too, without letting it move the reader.
-      var own = pairedTrackers[candidate.source] ?? tracker
+      let before = pairedTrackers[candidate.source] ?? tracker
+      var own = before
       let update = own.consume(event, script: tokens, allowsBackward: settings.allowsBackwardVoiceTracking)
-      pairedTrackers[candidate.source] = own
       let old = lastConfirmedTokenIndex ?? (tokenIndex - 1)
+      // A rewind the session did not take must not move this recogniser's own tracker either, or
+      // it would keep matching from a place the reader never went back to.
+      let rewound = update.status == .advanced && update.tokenIndex < before.tokenIndex
       if update.status == .advanced, update.tokenIndex < old,
         event.audioEnd > pairedAudioFrontier, settings.allowsBackwardVoiceTracking {
         let now = clock()
@@ -702,17 +705,24 @@ final class SessionStore: ObservableObject {
             && abs(vote.audioEnd - event.audioEnd) <= 1
         }
         if candidate.publishesPosition, agreed || update.recoveredPassage || !candidate.requiresRewindAgreement {
+          pairedTrackers[candidate.source] = own
           rewindVotes.removeAll()
           pairedAudioFrontier = event.audioEnd
           rewindAudioFloor = event.audioEnd
+          // Recognisers that did not take this rewind themselves follow it from here.
+          reanchorCompetingTrackers(at: update.tokenIndex, after: event.audioEnd, excluding: candidate.source)
+          advance(toConfirmed: update.tokenIndex, old: old)
+        } else if !rewound {
+          pairedTrackers[candidate.source] = own
+        }
+      } else {
+        if !rewound { pairedTrackers[candidate.source] = own }
+        if candidate.publishesPosition, update.status == .advanced, update.tokenIndex > old {
+          rewindVotes.removeAll()
+          pairedAudioFrontier = max(pairedAudioFrontier, event.audioEnd)
           if update.recoveredPassage { reanchorCompetingTrackers(at: update.tokenIndex, after: event.audioEnd, excluding: candidate.source) }
           advance(toConfirmed: update.tokenIndex, old: old)
         }
-      } else if candidate.publishesPosition, update.status == .advanced, update.tokenIndex > old {
-        rewindVotes.removeAll()
-        pairedAudioFrontier = max(pairedAudioFrontier, event.audioEnd)
-        if update.recoveredPassage { reanchorCompetingTrackers(at: update.tokenIndex, after: event.audioEnd, excluding: candidate.source) }
-        advance(toConfirmed: update.tokenIndex, old: old)
       }
       return
     }
