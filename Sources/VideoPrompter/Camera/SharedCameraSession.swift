@@ -237,9 +237,9 @@ struct CameraReconnect: Equatable {
       if input != nil, !added { Task { @MainActor in self.inputRefused(uid, wasPending: wasPending) } }
       exposure?.restoreConnectionOrientation()
       auto?.restoreConnectionOrientation()
-      probe.pin(signal, in: session)
+      probe.pin(added ? signal : nil, in: session)
       Task { @MainActor in NotificationCenter.default.post(name: .cameraConnectionsDidChange, object: nil) }
-      if input == nil || !running {
+      if !added || !running {
         session.stopRunning()
       } else {
         probe.start(session)

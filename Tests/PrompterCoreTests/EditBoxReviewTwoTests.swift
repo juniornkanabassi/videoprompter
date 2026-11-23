@@ -174,13 +174,43 @@ import XCTest
   }
 
   func testTypingIntoADocumentWithOnlyAnEmptyCodeBlockStartsAParagraph() throws {
-    for script in ["```\n```", "```\r\n```", "~~~\n~~~"] {
+    for script in ["```\n```", "```\r\n```", "```\n```\r", "~~~\n~~~"] {
       let model = FormattedMarkdownEditModel(markdown: script)
       XCTAssertEqual(model.rendered().string, "", script.debugDescription)
       let typed = try XCTUnwrap(model.replacing(NSRange(location: 0, length: 0), with: "Hello"), script.debugDescription)
       XCTAssertEqual(typed.rendered().string, "Hello")
+      let rendered = typed.rendered()
+      let font = try XCTUnwrap(rendered.attribute(.font, at: 0, effectiveRange: nil) as? NSFont)
+      XCTAssertFalse(font.isFixedPitch, typed.markdown.debugDescription)
+      for input in ["&", "[pause]", "\n"] {
+        let next = try XCTUnwrap(typed.replacing(NSRange(location: rendered.length, length: 0), with: input))
+        XCTAssertEqual(next.rendered().string, "Hello" + input)
+        XCTAssertEqual(PrompterDocument(markdown: next.markdown).spokenTokens.first?.normalised, "hello")
+      }
       XCTAssertTrue(typed.markdown.hasPrefix(script.trimmingCharacters(in: .newlines)), "the hidden block stays")
     }
+  }
+
+  func testTypingOnEitherSideOfTheSelectableBreakAfterAnEmptyFence() throws {
+    for script in ["```\n```\n", "```\r\n```\r\n"] {
+      let model = FormattedMarkdownEditModel(markdown: script)
+      XCTAssertEqual(model.rendered().string, "\n")
+      for (index, expected) in ["Hello & [pause]\n", "\nHello & [pause]"].enumerated() {
+        let typed = try XCTUnwrap(model.replacing(NSRange(location: index, length: 0), with: "Hello & [pause]"))
+        XCTAssertEqual(typed.rendered().string, expected)
+        let document = PrompterDocument(markdown: typed.markdown)
+        XCTAssertEqual(document.blocks.map(\.kind), [.code, .paragraph])
+        XCTAssertTrue(document.blocks.flatMap(\.stageDirections).isEmpty)
+      }
+    }
+  }
+
+  func testDeletingFromInsideALongFenceCannotSilenceFollowingText() throws {
+    let model = FormattedMarkdownEditModel(markdown: "Before.\n\n``````\nCode text.\n``````\n\nAfter.")
+    let shown = model.rendered().string as NSString
+    let start = shown.range(of: "text.").location
+    let end = NSMaxRange(shown.range(of: "Aft"))
+    XCTAssertNil(model.replacing(NSRange(location: start, length: end - start), with: ""))
   }
 
   func testDeletingAcrossAnEmptyCodeBlockTakesTheWholeBlock() throws {

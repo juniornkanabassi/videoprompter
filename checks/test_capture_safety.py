@@ -38,6 +38,12 @@ class CaptureSafetyTests(unittest.TestCase):
         self.assertLess(text.index('guard CaptureAccess.mayUse(.audio)'), text.index('AVAudioEngine()'))
         self.assertLess(text.index('guard Self.inputDevices().contains'), text.index('AVAudioEngine()'))
 
+    def test_refused_camera_input_neither_pins_nor_starts_the_probe(self):
+        text = (ROOT / 'Sources/VideoPrompter/Camera/SharedCameraSession.swift').read_text()
+        select = text.split('  func select(', 1)[1].split('  func setAutoOrientation(', 1)[0]
+        self.assertIn('probe.pin(added ? signal : nil, in: session)', select)
+        self.assertRegex(select, r'if !added \|\| !running \{\s*session.stopRunning\(\)\s*\} else \{\s*probe.start\(session\)')
+
     def test_launcher_rejects_real_identity_and_requires_isolated_home(self):
         with tempfile.TemporaryDirectory(dir='/private/tmp') as directory:
             root = pathlib.Path(directory).resolve()

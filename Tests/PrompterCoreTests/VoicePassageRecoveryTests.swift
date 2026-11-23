@@ -308,25 +308,126 @@ final class VoicePassageRecoveryTests: XCTestCase {
     XCTAssertFalse(update.recoveredPassage)
   }
 
+  func testRereadOfTheAbandonedPassageSurvivesTheHold() throws {
+    let tokens = try script()
+    let old = phrase(tokens, 286, 290)
+    let baseline = phrase(tokens, 286, 292)
+    let reread = baseline + " " + phrase(tokens, 291, 303)
+    var tracker = RecognitionTracker(generation: 1, tokenIndex: 285)
+    XCTAssertEqual(tracker.consume(event(old, at: 9.5), script: tokens).tokenIndex, 290)
+    tracker.reanchor(to: 14, minimumAudioStart: 10)
+    _ = tracker.consume(event(baseline, at: 10.3), script: tokens)
+    _ = tracker.consume(event(reread, at: 13.8), script: tokens)
+    XCTAssertEqual(tracker.consume(event(reread, at: 15.2), script: tokens).tokenIndex, 303)
+    var final = event(reread, at: 15.3)
+    final.isFinal = true
+    XCTAssertEqual(tracker.consume(final, script: tokens).tokenIndex, 303)
+    XCTAssertEqual(tracker.consume(event(reread + " scratch that", at: 16), script: tokens).tokenIndex, 303)
+  }
+
+  func testAbandonedTranscriptCannotJumpJustBecauseTheHoldExpired() throws {
+    let tokens = try script()
+    let old = phrase(tokens, 286, 290)
+    for start in [291, 293] {
+      var tracker = RecognitionTracker(generation: 1, tokenIndex: 285)
+      _ = tracker.consume(event(old, at: 9.5), script: tokens)
+      tracker.reanchor(to: 14, minimumAudioStart: 10)
+      let baseline = phrase(tokens, 286, 292)
+      _ = tracker.consume(event(baseline, at: 10.3), script: tokens)
+      let prefix = start == 291 ? old : baseline
+      XCTAssertEqual(tracker.consume(event(prefix + " " + phrase(tokens, start, 303), at: 14.1), script: tokens).tokenIndex, 14)
+      XCTAssertEqual(tracker.consume(event(prefix + " " + phrase(tokens, start, 304), at: 15.1), script: tokens).tokenIndex, 14)
+    }
+  }
+
+  func testPostAnchorAudioCanReturnToTheAbandonedPassage() throws {
+    let tokens = try script()
+    var tracker = RecognitionTracker(generation: 1, tokenIndex: 285)
+    _ = tracker.consume(event(phrase(tokens, 286, 290), at: 9.5), script: tokens)
+    tracker.reanchor(to: 14, minimumAudioStart: 10)
+    let reread = phrase(tokens, 291, 303)
+    XCTAssertEqual(tracker.consume(event(reread, from: 10.1, to: 13.8, id: "fresh"), script: tokens).tokenIndex, 303)
+    var final = event(reread, from: 10.1, to: 15.2, id: "fresh")
+    final.isFinal = true
+    XCTAssertEqual(tracker.consume(final, script: tokens).tokenIndex, 303)
+  }
+
+  func testAdLibDoesNotConfirmAPendingRewriteOfTheSameAudio() throws {
+    let tokens = try script()
+    var tracker = RecognitionTracker(generation: 1, tokenIndex: 10)
+    XCTAssertEqual(tracker.consume(event(phrase(tokens, 15, 23), at: 4), script: tokens).tokenIndex, 23)
+    let rewrite = phrase(tokens, 291, 303)
+    XCTAssertEqual(tracker.consume(event(rewrite, at: 4), script: tokens).tokenIndex, 23)
+    XCTAssertEqual(tracker.consume(event(rewrite + " uh", at: 4.32), script: tokens).tokenIndex, 23)
+    XCTAssertEqual(tracker.consume(event(phrase(tokens, 291, 304), at: 5), script: tokens).tokenIndex, 23)
+    XCTAssertEqual(tracker.consume(event(phrase(tokens, 291, 309), at: 7), script: tokens).tokenIndex, 309)
+  }
+
   @MainActor
-  private func pairedSession(_ defaults: UserDefaults) throws -> SessionStore {
+  func testAppleFinalWithOneAlreadyReadWordCannotRewind() throws {
+    for correction in ["Quite", "Yes so here is what I meant quite"] {
+      let name = "Short200Apple.\(UUID())"
+      let defaults = try XCTUnwrap(TestDefaults.suite(named: name))
+      defer { TestDefaults.remove(name) }
+      let session = try pairedSession(defaults, engine: "apple", start: 14)
+      defer { session.pause() }
+      let tokens = try script()
+      let opening = phrase(tokens, 15, 32)
+      say(session, opening, end: 6, source: "fr-FR", locale: "fr-FR")
+      XCTAssertEqual(session.lastConfirmedTokenIndex, 32)
+      say(session, phrase(tokens, 33, 52), end: 9, source: "en-GB", start: 5.8, locale: "en-GB")
+      XCTAssertEqual(session.lastConfirmedTokenIndex, 52)
+      let changed = correction + " " + opening.split(separator: " ").dropFirst().joined(separator: " ")
+      say(session, changed + " " + phrase(tokens, 33, 33), end: 10, source: "fr-FR", locale: "fr-FR", final: true)
+      XCTAssertEqual(session.lastConfirmedTokenIndex, 52)
+      say(session, phrase(tokens, 0, 14), end: 14, source: "new-en", start: 10.1, locale: "en-GB")
+      XCTAssertEqual(session.lastConfirmedTokenIndex, 14, "A new utterance can still rewind")
+    }
+  }
+
+  @MainActor
+  func testPairedRereadHeldAfterAJumpIsPublishedWhenReconsidered() throws {
+    let name = "Short200HeldReread.\(UUID())"
+    let defaults = try XCTUnwrap(TestDefaults.suite(named: name))
+    defer { TestDefaults.remove(name) }
+    let session = try pairedSession(defaults)
+    defer { session.pause() }
+    let tokens = try script()
+    say(session, phrase(tokens, 15, 23), end: 4, source: "unified")
+    say(session, phrase(tokens, 291, 303), end: 10, source: "parakeet")
+    XCTAssertEqual(session.lastConfirmedTokenIndex, 303)
+    let baseline = phrase(tokens, 15, 24)
+    say(session, baseline, end: 10.2, source: "unified")
+    let reread = baseline + " " + phrase(tokens, 20, 35)
+    say(session, reread, end: 13.7, source: "unified")
+    XCTAssertEqual(session.lastConfirmedTokenIndex, 303)
+    say(session, reread, end: 15.2, source: "unified", final: true)
+    XCTAssertEqual(session.lastConfirmedTokenIndex, 35)
+    say(session, reread + " scratch that", end: 16, source: "unified")
+    XCTAssertEqual(session.lastConfirmedTokenIndex, 35)
+  }
+
+  @MainActor
+  private func pairedSession(_ defaults: UserDefaults, engine: String = "parakeet", start: Int = 10) throws -> SessionStore {
     let session = SessionStore(defaults: defaults)
     var settings = PrompterSettings()
-    settings.speechEngine = "parakeet"
+    settings.speechEngine = engine
     settings.allowsBackwardVoiceTracking = true
     session.present(record: .init(metadata: .init(title: "Short 200", fileName: "short-200.md"),
       markdown: try fixture()), settings: settings)
-    session.seek(to: 10)
+    session.seek(to: start)
     session.play(captureAudio: false)
     return session
   }
 
   @MainActor
-  private func say(_ session: SessionStore, _ text: String, end: Double, source: String, publish: Bool = true) {
+  private func say(_ session: SessionStore, _ text: String, end: Double, source: String, publish: Bool = true,
+    start: Double = 0, locale: String = "en_GB", final: Bool = false)
+  {
     session.acceptSpeechCandidate(.init(replacementID: source, generation: 1,
-      locale: .init(identifier: "en_GB"), text: text,
-      range: .init(start: .zero, end: CMTime(seconds: end, preferredTimescale: 100)),
-      isFinal: false, source: source, publishesPosition: publish, requiresRewindAgreement: true))
+      locale: .init(identifier: locale), text: text,
+      range: .init(start: CMTime(seconds: start, preferredTimescale: 100), end: CMTime(seconds: end, preferredTimescale: 100)),
+      isFinal: final, source: source, publishesPosition: publish, requiresRewindAgreement: true))
   }
 
   @MainActor
