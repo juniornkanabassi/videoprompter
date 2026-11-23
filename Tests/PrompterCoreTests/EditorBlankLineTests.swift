@@ -145,6 +145,9 @@ final class EditorBlankLineTests: XCTestCase {
     XCTAssertEqual(try decoded(#"{"editorColumnEms":1}"#).editorColumnEms, EditorColumn.minimumEms)
     let saved = try JSONEncoder().encode(EditorTypographyPreferences(previewFontName: "Georgia", editorColumnEms: 34))
     XCTAssertEqual(try JSONDecoder().decode(EditorTypographyPreferences.self, from: saved).editorColumnEms, 34)
+    // A Lexend Deca chosen after the migration survives a restart.
+    let chosen = try JSONEncoder().encode(EditorTypographyPreferences(previewFontName: "Lexend Deca"))
+    XCTAssertEqual(try JSONDecoder().decode(EditorTypographyPreferences.self, from: chosen).previewFontName, "Lexend Deca")
   }
 
   /// The column is kept in ems, so the same number of characters fits at any text size.

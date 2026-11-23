@@ -231,16 +231,18 @@ struct PresenterEditingBand: View {
   var cancel: () -> Void
   var body: some View {
     HStack(spacing: Space.md) {
-      Image(systemName: "pencil").font(.system(size: 17, weight: .semibold)).foregroundStyle(AlphaStyle.accent)
-      HStack(spacing: Space.sm) {
-        Text("Editing").font(.system(size: 17, weight: .semibold))
-        Text("·").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white.opacity(0.6))
-        Text("Not saved yet").font(.system(size: 17)).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
-      }
+      // Narrow and zoomed in, the words drop out whole, longest first, and never wrap letter by letter.
+      ViewThatFits(in: .horizontal) {
+        label(note: true)
+        label(note: false)
+        pencil
+        // Cancel and Save come first: with no room left, the label goes.
+        Color.clear.frame(width: 0, height: 0).accessibilityHidden(true)
+      }.layoutPriority(-1)
       Spacer(minLength: Space.md)
       Button(action: cancel) {
         HStack(spacing: Space.sm) {
-          Text("Cancel").font(.system(size: 15, weight: .semibold))
+          Text("Cancel").font(.system(size: 15, weight: .semibold)).fixedSize()
           if !compact { KeyCap(text: "esc") }
         }.padding(.horizontal, Space.md).frame(minHeight: PresenterBar.height)
       }.buttonStyle(BarButtonStyle(role: .secondary)).accessibilityLabel("Cancel editing").disabled(isSaving)
@@ -248,7 +250,7 @@ struct PresenterEditingBand: View {
       Button(action: save) {
         HStack(spacing: Space.sm) {
           Image(systemName: "checkmark").font(.system(size: 15, weight: .bold))
-          Text("Save").font(.system(size: 15, weight: .bold))
+          Text("Save").font(.system(size: 15, weight: .bold)).fixedSize()
           if !compact { KeyCap(text: "⌘↩", dark: true) }
         }.padding(.horizontal, Space.md).frame(minHeight: PresenterBar.height)
       }.buttonStyle(BarButtonStyle(role: .prominent)).accessibilityLabel("Save changes").disabled(isSaving)
@@ -261,6 +263,22 @@ struct PresenterEditingBand: View {
     .background(Color(white: 0.15))
     .overlay(alignment: .bottom) { Rectangle().fill(.white.opacity(0.22)).frame(height: 1) }
     .accessibilityElement(children: .contain).accessibilityIdentifier("presenter-editing-band")
+  }
+  private var pencil: some View {
+    Image(systemName: "pencil").font(.system(size: 17, weight: .semibold)).foregroundStyle(AlphaStyle.accent)
+      .accessibilityLabel("Editing")
+  }
+  private func label(note: Bool) -> some View {
+    HStack(spacing: Space.md) {
+      pencil.accessibilityHidden(true)
+      HStack(spacing: Space.sm) {
+        Text("Editing").font(.system(size: 17, weight: .semibold))
+        if note {
+          Text("·").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white.opacity(0.6))
+          Text("Not saved yet").font(.system(size: 17)).foregroundStyle(.white.opacity(0.7))
+        }
+      }
+    }.lineLimit(1).fixedSize()
   }
 }
 

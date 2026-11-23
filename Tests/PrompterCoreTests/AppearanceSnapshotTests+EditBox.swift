@@ -52,6 +52,13 @@ extension AppearanceSnapshotTests {
         .environment(\.presenterReduceTransparency, false)
       try await snapshot(view, name: "edit-box-\(name)", size: .init(width: 1600, height: 1000), scheme: .dark, destination: destination)
     }
+    // 200% interface size in a narrow window: the header drops words whole instead of wrapping letters.
+    store.uiZoom = 2
+    let narrow = PresenterView(store: store, session: store.session, draft: draft, camera: camera, startsCamera: false,
+      recorder: recorder, shell: PresenterShell(reading: false), referencePicture: picture)
+      .environment(\.presenterReduceTransparency, false)
+    try await snapshot(narrow, name: "edit-box-editing-zoom-200-narrow", size: .init(width: 760, height: 900), scheme: .dark, destination: destination)
+    store.uiZoom = 1
     camera.guides.zebras = false
     store.settings.videoDimming = 0.5
     draft.cancel(resuming: false)
