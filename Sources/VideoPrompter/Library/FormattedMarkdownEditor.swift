@@ -26,6 +26,14 @@ struct EditorTypography {
     halo.shadowOffset = .zero
     return halo
   }()
+  /// Editing over the camera: tighter and darker than the reading halo, since the box may sit over a bright frame.
+  static let editingHalo: NSShadow = {
+    let halo = NSShadow()
+    halo.shadowColor = NSColor.black.withAlphaComponent(0.9)
+    halo.shadowBlurRadius = 4
+    halo.shadowOffset = .zero
+    return halo
+  }()
 
   /// The library editor: the presenter's weight, line spacing and paragraph spacing, scaled to the
   /// editor's own text size, so a blank line in the file is a real paragraph gap here as there.

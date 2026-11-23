@@ -30,6 +30,30 @@ extension AppearanceSnapshotTests {
         .environment(\.presenterReduceTransparency, reduce)
       try await snapshot(view, name: "edit-box-\(state)", size: .init(width: 1600, height: 1000), scheme: .dark, destination: destination)
     }
+    // A bright frame with no dimming, and zebras switched on: the words still read, and no zebra
+    // or false colour sits behind them while editing (they come from the live camera, not this still).
+    let rep = try XCTUnwrap(NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 1600, pixelsHigh: 900, bitsPerSample: 8,
+      samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0))
+    NSGraphicsContext.saveGraphicsState()
+    NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
+    let frame = NSRect(x: 0, y: 0, width: 1600, height: 900)
+    NSColor(calibratedWhite: 0.93, alpha: 1).setFill(); frame.fill()
+    NSColor(calibratedRed: 1, green: 0.85, blue: 0.6, alpha: 1).setFill()
+    NSBezierPath(ovalIn: frame.insetBy(dx: 500, dy: 150)).fill()
+    NSGraphicsContext.restoreGraphicsState()
+    let bright = NSImage(size: frame.size)
+    bright.addRepresentation(rep)
+    store.settings.videoDimming = 0
+    camera.guides.zebras = true
+    draft.begin(session: store.session)
+    for (name, image) in [("editing-bright-undimmed", bright), ("editing-zebras-on", picture)] {
+      let view = PresenterView(store: store, session: store.session, draft: draft, camera: camera, startsCamera: false,
+        recorder: recorder, shell: PresenterShell(reading: false), referencePicture: image)
+        .environment(\.presenterReduceTransparency, false)
+      try await snapshot(view, name: "edit-box-\(name)", size: .init(width: 1600, height: 1000), scheme: .dark, destination: destination)
+    }
+    camera.guides.zebras = false
+    store.settings.videoDimming = 0.5
     draft.cancel(resuming: false)
     let previousAppearance = NSApp.appearance
     defer { NSApp.appearance = previousAppearance }

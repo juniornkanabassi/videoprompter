@@ -121,6 +121,14 @@ final class EditorBlankLineTests: XCTestCase {
     // Reduce Transparency still makes the backdrop opaque; otherwise editing keeps the reading darkness.
     XCTAssertEqual(PresenterView.backdropOpacity(saved: 0.5, reduceTransparency: true), 1)
     XCTAssertEqual(PresenterView.backdropOpacity(saved: 0.5, reduceTransparency: false), 0.5)
+    // Behind editable text the picture is at least 55% dark: an undimmed bright frame gets the most,
+    // the default dimming almost none, and a stage already that dark none at all.
+    func darkness(_ backdrop: Double) -> Double { 1 - (1 - backdrop) * (1 - PresenterEditingSurface.textScrim(backdrop: backdrop)) }
+    XCTAssertEqual(PresenterEditingSurface.textScrim(backdrop: 0), 0.55, accuracy: 0.001)
+    for backdrop in [0, 0.2, 0.5] { XCTAssertEqual(darkness(backdrop), 0.55, accuracy: 0.001) }
+    XCTAssertLessThan(PresenterEditingSurface.textScrim(backdrop: 0.5), 0.11)
+    XCTAssertEqual(PresenterEditingSurface.textScrim(backdrop: 0.7), 0)
+    XCTAssertEqual(PresenterEditingSurface.textScrim(backdrop: 1), 0)
   }
 
   /// The editor font follows the presenter's unless the person chose one. The old fixed default,
