@@ -19,7 +19,11 @@ import PrompterCore
   }
   // Internal so offscreen fixtures can exercise every lifecycle without opening hardware.
   @Published var phase = Phase.idle {
-    didSet { if phase != oldValue && phase != .idle { announce(phase.message) } }
+    didSet {
+      if phase != oldValue && phase != .idle { announce(phase.message) }
+      // Not while preparing: `start` first lets `select` reattach a returned camera, then holds the inputs.
+      if self === Self.shared, phase != .preparing { SharedCameraSession.shared.takeInProgress = phase != .idle }
+    }
   }
   var isRecording: Bool { phase == .recording }
   var isBusy: Bool { phase == .preparing || phase == .waitingForFrames || phase == .saving }
@@ -259,6 +263,7 @@ import PrompterCore
       }
       let shared = SharedCameraSession.shared
       shared.select(uid)
+      if self === Self.shared { shared.takeInProgress = true }
       shared.retain()
       let attached = await withCheckedContinuation { continuation in
         shared.reconfigure { session in

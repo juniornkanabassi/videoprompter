@@ -24,6 +24,25 @@ struct CameraHolders {
   }
 }
 
+/// The attached camera vanished. Its dead input stays until the camera comes back with the same ID,
+/// then it is attached afresh, but never during a take, whose inputs the recorder owns.
+struct CameraReconnect: Equatable {
+  private(set) var pending: String?
+  /// `select` ignores the camera it already has, but not one whose input died.
+  func forces(_ uid: String?, attached: String?, takeInProgress: Bool) -> Bool {
+    uid != nil && uid == attached && uid == pending && !takeInProgress
+  }
+  mutating func lost(_ uid: String?, attached: String?) { if let uid, uid == attached { pending = uid } }
+  /// Cleared only once the returned camera's new input is attached, or another choice replaced it.
+  mutating func selected(_ uid: String?, attached: Bool) { if uid != pending || attached { pending = nil } }
+  /// The camera to attach again now: back, still the attached one (or nothing attached after an
+  /// attempt failed), and no take running.
+  func due(attached: String?, takeInProgress: Bool, present: (String) -> Bool) -> String? {
+    guard !takeInProgress, let pending, attached == pending || attached == nil, present(pending) else { return nil }
+    return pending
+  }
+}
+
 /// One capture session for both windows. The Second monitor window and the presenter's video background
 /// show the same camera, and a DeckLink cannot be opened twice, so there is one session, one
 /// input, a preview layer each, and a holder count that stops the capture when neither window is
@@ -136,7 +155,24 @@ struct CameraHolders {
     didSet { if pictureSize != oldValue { NotificationCenter.default.post(name: .cameraPictureSizeDidChange, object: self) } }
   }
 
+  private(set) var reconnect = CameraReconnect()
+  /// The recorder's take holds the inputs from preparing until its file is finished. When it lets go,
+  /// a camera that dropped out and came back meanwhile is attached again, whoever is watching.
+  var takeInProgress = false { didSet { if !takeInProgress { reattachIfDue() } } }
+
+  private func reattachIfDue() {
+    if let uid = reconnect.due(attached: attachedUID, takeInProgress: takeInProgress,
+      present: { AVCaptureDevice(uniqueID: $0) != nil }) { select(uid) }
+  }
+
   init() {
+    NotificationCenter.default.addObserver(forName: AVCaptureDevice.wasDisconnectedNotification, object: nil, queue: .main) { [weak self] note in
+      let uid = (note.object as? AVCaptureDevice)?.uniqueID
+      MainActor.assumeIsolated { guard let self else { return }; self.reconnect.lost(uid, attached: self.attachedUID) }
+    }
+    NotificationCenter.default.addObserver(forName: AVCaptureDevice.wasConnectedNotification, object: nil, queue: .main) { [weak self] _ in
+      MainActor.assumeIsolated { self?.reattachIfDue() }
+    }
     NotificationCenter.default.addObserver(
       forName: AVCaptureInput.Port.formatDescriptionDidChangeNotification, object: nil, queue: .main
     ) { [weak self] _ in MainActor.assumeIsolated { self?.refreshDeliveredSize() } }
@@ -169,14 +205,24 @@ struct CameraHolders {
   func retain() { if holders.retain() { setRunning(true) } }
   func release() { if holders.release() { setRunning(false) } }
 
+  /// The session would not take `uid`'s input: nothing is attached, and a returned camera's
+  /// reconnect stays due for the next connection or the end of a take.
+  private func inputRefused(_ uid: String?, wasPending: Bool) {
+    guard attachedUID == uid else { return }
+    attachedUID = nil
+    if wasPending { reconnect.lost(uid, attached: uid) }
+  }
+
   func select(_ uid: String?) {
-    guard uid != attachedUID else { return }
+    guard uid != attachedUID || reconnect.forces(uid, attached: attachedUID, takeInProgress: takeInProgress) else { return }
     let session = self.session
     let device = uid.flatMap { AVCaptureDevice(uniqueID: $0) }
     let input = CaptureAccess.mayUse(.video) ? device.flatMap { try? CaptureAccess.deviceInput($0, media: .video) } : nil
     // Remember the camera only once it is really attached: selected before access was granted,
     // the input fails, and remembering it anyway left the picture black until relaunch.
+    let wasPending = reconnect.pending == uid
     attachedUID = input != nil && AVCaptureDevice.authorizationStatus(for: .video) == .authorized ? uid : nil
+    reconnect.selected(uid, attached: attachedUID != nil)
     let running = holders.count > 0
     let exposure = self.exposure, auto = self.auto
     let probe = self.probe
@@ -185,13 +231,15 @@ struct CameraHolders {
       let signal = device.map { (device: $0, format: $0.activeFormat, duration: $0.activeVideoMinFrameDuration) }
       session.beginConfiguration()
       session.inputs.forEach(session.removeInput)
-      if let input, session.canAddInput(input) { session.addInput(input) }
+      let added = input.map { session.canAddInput($0) } ?? false
+      if let input, added { session.addInput(input) }
       session.commitConfiguration()
+      if input != nil, !added { Task { @MainActor in self.inputRefused(uid, wasPending: wasPending) } }
       exposure?.restoreConnectionOrientation()
       auto?.restoreConnectionOrientation()
-      probe.pin(signal, in: session)
+      probe.pin(added ? signal : nil, in: session)
       Task { @MainActor in NotificationCenter.default.post(name: .cameraConnectionsDidChange, object: nil) }
-      if input == nil || !running {
+      if !added || !running {
         session.stopRunning()
       } else {
         probe.start(session)

@@ -247,6 +247,18 @@ import VideoToolbox
     } catch { setupMeter.reset() }
   }
 
+  /// iPad Control's Channel menu: the same path the iPad's own request takes, so the relay and meter follow at once.
+  func setMacMicrophoneChannel(_ channel: AudioChannel) { receive(.microphoneChannel(channel.rawValue)) }
+  /// iPad Control's Microphone volume: the Mac's own setting, passed straight to a relay that is already listening.
+  func setMacMicrophoneGain(_ gain: Double) {
+    AppStore.shared.settings.inputGain = gain
+    if let session = relay.session {
+      var settings = session.settings
+      settings.inputGain = AppStore.shared.settings.inputGain
+      session.updateSettings(settings)
+    }
+  }
+
   private func receive(_ command: PadRemote.Command) {
     switch command {
     case .cameraGuides(let update):

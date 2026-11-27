@@ -327,15 +327,8 @@ struct ScriptTextView: View {
         typography: EditorTypography(
           textColor: textColour.withAlphaComponent(textOpacity),
           lineSpacing: max(3, fontSize * lineSpacing), paragraphSpacing: max(10, fontSize * paragraphSpacing),
-          alignment: NSTextAlignment(setting: alignment))))
+          alignment: NSTextAlignment(setting: alignment), shadow: overVideo ? EditorTypography.readingHalo : nil)))
       let full = NSRange(location: 0, length: attributed.length)
-      if overVideo {
-        let halo = NSShadow()
-        halo.shadowColor = NSColor.black.withAlphaComponent(0.6)
-        halo.shadowBlurRadius = 6
-        halo.shadowOffset = .zero
-        attributed.addAttribute(.shadow, value: halo, range: full)
-      }
       // Presenter clicks seek within the script, including linked words.
       attributed.removeAttribute(.link, range: full)
       if fontWeight == "Bold" {

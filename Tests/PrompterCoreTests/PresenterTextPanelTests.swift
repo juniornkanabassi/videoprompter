@@ -50,7 +50,7 @@ import XCTest
     for view in [AnyView(PresenterTextSettings(store: store)), AnyView(IPadRemoteView(link: link, store: store, startsLink: false).adjustControls(state))] {
       let (window, host) = await LibraryAX.host(view.padding(16), size: .init(width: 440, height: 800))
       defer { LibraryAX.close(window) }
-      for label in ["Reading mode", "Countdown", "Font", "Text size", "Margins", "Line spacing", "Paragraph spacing", "Reading line", "Reading band strength", "Smaller text", "Larger text"] {
+      for label in ["Reading mode", "Countdown", "Font", "Text size", "Margins", "Line spacing", "Paragraph spacing", "Reading line", "Reading band strength", "Smaller text", "Larger text", "Weight", "Alignment", "Text colour", "Show stage directions"] {
         XCTAssertFalse(LibraryAX.named(label, in: host).isEmpty, label)
       }
       XCTAssertEqual(LibraryAX.elements(host).filter { LibraryAX.value($0, "accessibilityRole") == "AXSlider" }.count, 6)

@@ -230,37 +230,64 @@ struct PresenterEditingBand: View {
   var save: () -> Void
   var cancel: () -> Void
   var body: some View {
-    HStack(spacing: Space.md) {
-      Image(systemName: "pencil").font(.system(size: 17, weight: .semibold)).foregroundStyle(AlphaStyle.accent)
+    // Narrow and zoomed in, the words drop out whole, longest first, and never wrap letter by letter.
+    // Cancel and Save come first: with no room left, the label goes and the buttons close up.
+    ViewThatFits(in: .horizontal) {
+      row { label(note: true) }
+      row { label(note: false) }
+      row { pencil }
       HStack(spacing: Space.sm) {
-        Text("Editing").font(.system(size: 17, weight: .semibold))
-        Text("·").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white.opacity(0.6))
-        Text("Not saved yet").font(.system(size: 17)).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
-      }
-      Spacer(minLength: Space.md)
-      Button(action: cancel) {
-        HStack(spacing: Space.sm) {
-          Text("Cancel").font(.system(size: 15, weight: .semibold))
-          if !compact { KeyCap(text: "esc") }
-        }.padding(.horizontal, Space.md).frame(minHeight: PresenterBar.height)
-      }.buttonStyle(BarButtonStyle(role: .secondary)).accessibilityLabel("Cancel editing").disabled(isSaving)
-        .help("Discard this draft (Esc)")
-      Button(action: save) {
-        HStack(spacing: Space.sm) {
-          Image(systemName: "checkmark").font(.system(size: 15, weight: .bold))
-          Text("Save").font(.system(size: 15, weight: .bold))
-          if !compact { KeyCap(text: "⌘↩", dark: true) }
-        }.padding(.horizontal, Space.md).frame(minHeight: PresenterBar.height)
-      }.buttonStyle(BarButtonStyle(role: .prominent)).accessibilityLabel("Save changes").disabled(isSaving)
-        .keyboardShortcut(.return, modifiers: .command)
-        .help("Save changes to the script (⌘↩)")
+        Spacer(minLength: 0)
+        buttons(padding: Space.sm)
+      }.padding(.horizontal, Space.sm)
     }
     .foregroundStyle(.white)
-    .padding(.horizontal, Space.lg).padding(.vertical, Space.sm)
+    .padding(.vertical, Space.sm)
     .frame(maxWidth: .infinity)
     .background(Color(white: 0.15))
     .overlay(alignment: .bottom) { Rectangle().fill(.white.opacity(0.22)).frame(height: 1) }
     .accessibilityElement(children: .contain).accessibilityIdentifier("presenter-editing-band")
+  }
+  private func row<Label: View>(@ViewBuilder _ label: () -> Label) -> some View {
+    HStack(spacing: Space.md) {
+      label()
+      Spacer(minLength: Space.md)
+      buttons(padding: Space.md)
+    }.padding(.horizontal, Space.lg)
+  }
+  @ViewBuilder private func buttons(padding: CGFloat) -> some View {
+    Button(action: cancel) {
+      HStack(spacing: Space.sm) {
+        Text("Cancel").font(.system(size: 15, weight: .semibold)).fixedSize()
+        if !compact { KeyCap(text: "esc") }
+      }.padding(.horizontal, padding).frame(minHeight: PresenterBar.height)
+    }.buttonStyle(BarButtonStyle(role: .secondary)).accessibilityLabel("Cancel editing").disabled(isSaving)
+      .help("Discard this draft (Esc)")
+    Button(action: save) {
+      HStack(spacing: Space.sm) {
+        Image(systemName: "checkmark").font(.system(size: 15, weight: .bold))
+        Text("Save").font(.system(size: 15, weight: .bold)).fixedSize()
+        if !compact { KeyCap(text: "⌘↩", dark: true) }
+      }.padding(.horizontal, padding).frame(minHeight: PresenterBar.height)
+    }.buttonStyle(BarButtonStyle(role: .prominent)).accessibilityLabel("Save changes").disabled(isSaving)
+      .keyboardShortcut(.return, modifiers: .command)
+      .help("Save changes to the script (⌘↩)")
+  }
+  private var pencil: some View {
+    Image(systemName: "pencil").font(.system(size: 17, weight: .semibold)).foregroundStyle(AlphaStyle.accent)
+      .accessibilityLabel("Editing")
+  }
+  private func label(note: Bool) -> some View {
+    HStack(spacing: Space.md) {
+      pencil.accessibilityHidden(true)
+      HStack(spacing: Space.sm) {
+        Text("Editing").font(.system(size: 17, weight: .semibold))
+        if note {
+          Text("·").font(.system(size: 17, weight: .semibold)).foregroundStyle(.white.opacity(0.6))
+          Text("Not saved yet").font(.system(size: 17)).foregroundStyle(.white.opacity(0.7))
+        }
+      }
+    }.lineLimit(1).fixedSize()
   }
 }
 

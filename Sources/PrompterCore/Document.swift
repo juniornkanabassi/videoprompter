@@ -65,22 +65,38 @@ public struct PrompterDocument: Codable, Hashable, Sendable {
     var range: UTF16SourceRange
     var text: String
   }
+  /// The marker at the start of a fence line, including its full length.
+  public static func fenceMarker(in line: String) -> String? {
+    let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard let first = trimmed.first, first == "`" || first == "~" else { return nil }
+    let marker = trimmed.prefix { $0 == first }
+    return marker.count >= 3 ? String(marker) : nil
+  }
+
+  public static func closesFence(_ marker: String, line: String) -> Bool {
+    let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard let character = marker.first else { return false }
+    return trimmed.hasPrefix(marker) && trimmed.allSatisfy { $0 == character }
+  }
+
   private static func blockDrafts(_ markdown: String) -> [Draft] {
     let ns = markdown as NSString
     var result: [Draft] = []
     var start: Int?
     var end = 0
-    var inFence = false
+    var fence: String?
     var inCallout = false
-    let lines = markdown.split(separator: "\n", omittingEmptySubsequences: false)
+    // Split on UTF-16 line feeds: a Swift String treats "\r\n" as one character, so a Windows file
+    // would otherwise be one line. Each line keeps its "\r", so offsets stay those of the file.
+    let lines = ns.components(separatedBy: "\n")
     var cursor = 0
-    func append(_ lower: Int, _ upper: Int) {
+    func append(_ lower: Int, _ upper: Int, isCode: Bool = false) {
       guard upper > lower else { return }
       let range = NSRange(location: lower, length: upper - lower)
       let text = ns.substring(with: range)
       let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
       let kind: MarkdownBlockKind
-      if trimmed.hasPrefix("```") || trimmed.hasPrefix("~~~") {
+      if isCode {
         kind = .code
       } else if trimmed.range(of: #"^#{1,6}\s"#, options: .regularExpression) != nil {
         kind = .heading
@@ -97,19 +113,30 @@ public struct PrompterDocument: Codable, Hashable, Sendable {
       }
       result.append(Draft(kind: kind, range: UTF16SourceRange(location: lower, length: upper - lower), text: text))
     }
-    for (i, sub) in lines.enumerated() {
-      let line = String(sub)
+    for (i, line) in lines.enumerated() {
       let length = (line as NSString).length
-      let trimmed = line.trimmingCharacters(in: .whitespaces)
-      let fence = trimmed.hasPrefix("```") || trimmed.hasPrefix("~~~")
-      if trimmed.isEmpty && !inFence {
+      let content = line.hasSuffix("\r") ? length - 1 : length
+      let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+      if let marker = fence {
+        end = cursor + content
+        if closesFence(marker, line: line), let s = start {
+          append(s, end, isCode: true)
+          start = nil
+          fence = nil
+        }
+      } else if let opening = fenceMarker(in: line) {
+        if let s = start { append(s, end) }
+        start = cursor
+        end = cursor + content
+        fence = opening
+      } else if trimmed.isEmpty {
         if let s = start { append(s, end) }
         start = nil
       } else {
         // A callout is only its own `>` lines: a callout line starts a block and any other line
         // ends one, so script text beside a callout is never swallowed into it and silenced.
-        let opensCallout = !inFence && line.range(of: calloutPattern, options: .regularExpression) != nil
-        if let s = start, !inFence, opensCallout || (inCallout && !trimmed.hasPrefix(">")) {
+        let opensCallout = line.range(of: calloutPattern, options: .regularExpression) != nil
+        if let s = start, opensCallout || (inCallout && !trimmed.hasPrefix(">")) {
           append(s, end)
           start = nil
         }
@@ -117,12 +144,11 @@ public struct PrompterDocument: Codable, Hashable, Sendable {
           start = cursor
           inCallout = opensCallout
         }
-        end = cursor + length
-        if fence { inFence.toggle() }
+        end = cursor + content
       }
       cursor += length + (i < lines.count - 1 ? 1 : 0)
     }
-    if let s = start { append(s, end) }
+    if let s = start { append(s, end, isCode: fence != nil) }
     return result
   }
   private static func reusedIDs(drafts: [Draft], previous: [MarkdownBlock]) -> [UUID] {

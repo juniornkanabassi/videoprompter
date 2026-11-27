@@ -34,6 +34,7 @@ struct FormattedMarkdownEditModel {
   /// Rendered callout boxes, for `rendered()` to draw, and their Markdown ranges, for editing.
   private let callouts: [(box: NSRange, title: NSRange, colour: NSColor)]
   private let calloutSources: [NSRange]
+  private let fences: [(block: NSRange, lines: [NSRange])]
   private static let linkRegex = try! NSRegularExpression(pattern: #"\[([^\]\n]*)\]\(([^)\n]*)\)"#)
   private static let calloutFirstPrefixRegex = try! NSRegularExpression(
     pattern: PrompterDocument.calloutPattern + #"[ \t]*"#)
@@ -62,17 +63,24 @@ struct FormattedMarkdownEditModel {
     var headings: [NSRange] = []
     var boxes: [(box: NSRange, title: NSRange, colour: NSColor)] = []
     var omitted = false
+    var codeFences: [(block: NSRange, lines: [NSRange])] = []
     let source = markdown as NSString
     var cursor = 0
 
-    func isFence(_ line: some StringProtocol) -> Bool {
-      let trimmed = line.trimmingCharacters(in: .whitespaces)
-      return trimmed.hasPrefix("```") || trimmed.hasPrefix("~~~")
-    }
+    // A Windows line ending shows as one line break, mapped to its "\r" so that typing at a line's
+    // end goes before the whole ending; the file keeps its "\r\n".
     func appendLiteral(_ range: NSRange) {
       guard range.length > 0 else { return }
-      output.append(NSAttributedString(string: source.substring(with: range)))
-      offsets += (range.location..<(range.location + range.length)).map(Optional.some)
+      let units = Array(source.substring(with: range).utf16)
+      var kept: [UInt16] = []
+      var index = 0
+      while index < units.count {
+        offsets.append(range.location + index)
+        let crlf = units[index] == 13 && index + 1 < units.count && units[index + 1] == 10
+        kept.append(crlf ? 10 : units[index])
+        index += crlf ? 2 : 1
+      }
+      output.append(NSAttributedString(string: String(utf16CodeUnits: kept, count: kept.count)))
     }
 
     for block in document.blocks {
@@ -90,12 +98,21 @@ struct FormattedMarkdownEditModel {
       let boxStart = output.length
       var title = NSRange(location: boxStart, length: 0)
       var lineOffset = block.sourceRange.location
-      let lines = block.rawMarkdown.split(separator: "\n", omittingEmptySubsequences: false)
+      // UTF-16 line feeds: a Swift String treats "\r\n" as one character.
+      let lines = (block.rawMarkdown as NSString).components(separatedBy: "\n")
+      let marker = block.kind == .code ? PrompterDocument.fenceMarker(in: lines[0]) : nil
+      let closingLine = marker.flatMap {
+        lines.count > 1 && PrompterDocument.closesFence($0, line: lines[lines.count - 1]) ? lines.count - 1 : nil
+      }
+      var fenceLines: [NSRange] = []
       for (index, line) in lines.enumerated() {
-        let raw = String(line)
+        let ending = line.hasSuffix("\r") ? 2 : 1
+        let raw = ending == 2 ? String(line.dropLast()) : line
         if block.kind == .code {
-          let fence = isFence(raw)
-          if !fence {
+          let fence = index == 0 || index == closingLine
+          if fence {
+            fenceLines.append(NSRange(location: lineOffset, length: (raw as NSString).length))
+          } else {
             let part = NSMutableAttributedString(string: raw)
             part.addAttribute(.font, value: NSFont.monospacedSystemFont(ofSize: 14, weight: .regular), range: NSRange(location: 0, length: part.length))
             output.append(part)
@@ -103,14 +120,16 @@ struct FormattedMarkdownEditModel {
           }
           lineOffset += (raw as NSString).length
           if index < lines.count - 1 {
-            if !fence && !isFence(lines[index + 1]) { output.append(NSAttributedString(string: "\n")); offsets.append(lineOffset) }
-            lineOffset += 1
+            if !fence && index + 1 != closingLine { output.append(NSAttributedString(string: "\n")); offsets.append(lineOffset) }
+            lineOffset += ending
           }
           continue
         }
         // A list line keeps its first marker as written and only the rest is Markdown, so a
         // second number ("3. 2020. A year") stays text instead of becoming a nested list.
-        let marker = block.kind == .listItem ? Self.listMarker(in: raw) : nil
+        // A paragraph's or quote's later line that starts like a list ("Intro.\n1. one", after Backspace on the
+        // blank line between them) keeps its marker visible too, instead of losing it to a list parse.
+        let marker = block.kind == .listItem || (index > 0 && !isCallout) ? Self.listMarker(in: raw) : nil
         // A callout hides its `> ` prefixes and `[!type]` marker, as Obsidian does.
         let hidden = isCallout ? Self.calloutPrefix(in: raw, first: index == 0) : 0
         let text = marker.map { (raw as NSString).substring(from: NSMaxRange($0.sourceRange)) }
@@ -170,7 +189,7 @@ struct FormattedMarkdownEditModel {
         if index < lines.count - 1 {
           output.append(NSAttributedString(string: "\n"))
           offsets.append(lineOffset)
-          lineOffset += 1
+          lineOffset += ending
         }
       }
       if isCallout {
@@ -178,8 +197,23 @@ struct FormattedMarkdownEditModel {
           Self.calloutColour(Self.calloutType(in: block.rawMarkdown))))
       }
       cursor = block.sourceRange.location + block.sourceRange.length
+      if !fenceLines.isEmpty {
+        codeFences.append((NSRange(location: block.sourceRange.location, length: block.sourceRange.length), fenceLines))
+        if output.length == boxStart, closingLine != nil, cursor < source.length {
+          // The separator after a hidden block would appear as an extra blank line.
+          var afterSeparator = cursor
+          if source.character(at: afterSeparator) == 13 { afterSeparator += 1 }
+          if afterSeparator < source.length, source.character(at: afterSeparator) == 10 {
+            // Keep a lone final line break selectable, so Select All can still clear the file.
+            if afterSeparator + 1 < source.length { cursor = afterSeparator + 1 }
+          } else {
+            cursor = afterSeparator
+          }
+        }
+      }
     }
     appendLiteral(NSRange(location: cursor, length: source.length - cursor))
+    fences = codeFences
     renderedSource = output
     sourceOffsets = offsets
     headingRanges = headings
@@ -393,6 +427,7 @@ struct FormattedMarkdownEditModel {
       output.addAttribute(.font, value: NSFontManager.shared.convert(bold, toSize: fontSize * 1.35), range: range)
     }
     output.addAttribute(.foregroundColor, value: typography.textColor, range: full)
+    if let shadow = typography.shadow { output.addAttribute(.shadow, value: shadow, range: full) }
     if typography.lineSpacing > 0 || typography.paragraphSpacing > 0 || typography.alignment != .left {
       let paragraph = NSMutableParagraphStyle()
       paragraph.lineSpacing = typography.lineSpacing
@@ -430,9 +465,27 @@ struct FormattedMarkdownEditModel {
     return output
   }
 
+  /// The file's own line ending: "\r\n" in a Windows file, so new lines match the old ones.
+  private var lineEnding: String { (markdown as NSString).range(of: "\r\n").location != NSNotFound ? "\r\n" : "\n" }
+
   func replacing(_ range: NSRange, with replacement: String) -> FormattedMarkdownEditModel? {
     guard range.location >= 0, NSMaxRange(range) <= sourceOffsets.count else { return nil }
+    // Pasted Windows or old Mac line endings are shown, and compared, as single line breaks.
+    let replacement = Self.normalisedLineEndings(replacement)
     if range.length == 0, replacement == "\n", let left = leavingCallout(at: range.location) { return left }
+    // Typing beside a hidden block starts a paragraph, preserving any selectable final break.
+    let onlyFenceSeparator = sourceOffsets.count == 1 && fences.count == 1
+      && fences[0].block.location == 0 && sourceOffsets[0] == NSMaxRange(fences[0].block)
+    if range.length == 0, sourceOffsets.isEmpty || onlyFenceSeparator, !markdown.isEmpty, !replacement.isEmpty,
+      let literal = Self.literalMarkdown(replacement, inCode: false)
+    {
+      let kept = markdown.replacingOccurrences(of: "[\\r\\n]+$", with: "", options: .regularExpression)
+      let ending = lineEnding
+      let before = range.location > 0 ? ending : ""
+      let after = range.location < sourceOffsets.count ? ending : ""
+      return checked(kept + ending + before + literal.replacingOccurrences(of: "\n", with: ending) + after,
+        replacing: range, with: replacement)
+    }
     if range.length == 0 {
       return insertionOffsets(at: range.location).lazy.compactMap {
         replacing([NSRange(location: $0, length: 0)], visibleRange: range, with: replacement)
@@ -464,12 +517,27 @@ struct FormattedMarkdownEditModel {
     } else {
       return nil
     }
+    // A shown line break is a whole "\r\n" in a Windows file, and a new one is written the same way.
+    let text = markdown as NSString
+    let crlf = lineEnding == "\r\n"
+    let runs = mergingCalloutPrefixes(runs.map { run in
+      let end = NSMaxRange(run)
+      return end > 0 && end < text.length && text.character(at: end - 1) == 13 && text.character(at: end) == 10
+        ? NSRange(location: run.location, length: run.length + 1) : run
+    })
     // Inside a callout a new line stays in it, and a removed line break takes the next line's
     // hidden `> ` with it, so the callout's lines are never split or left with a stray `>`.
-    let runs = mergingCalloutPrefixes(runs)
     func attempt(_ runs: [NSRange]) -> FormattedMarkdownEditModel? {
-      let literalText = callout(containing: runs[0].location) == nil
+      // A source span can take hidden fence lines only as part of the whole block.
+      guard runs.allSatisfy({ run in
+        fences.allSatisfy { fence in
+          NSIntersectionRange(run, fence.block) == fence.block
+            || !fence.lines.contains { NSIntersectionRange(run, $0).length > 0 }
+        }
+      }) else { return nil }
+      var literalText = callout(containing: runs[0].location) == nil
         ? literal : literal.replacingOccurrences(of: "\n", with: "\n> ")
+      if crlf { literalText = literalText.replacingOccurrences(of: "\n", with: "\r\n") }
       let source = NSMutableString(string: markdown)
       for run in runs.dropFirst().reversed() { source.replaceCharacters(in: run, with: "") }
       source.replaceCharacters(in: runs[0], with: literalText)
@@ -480,22 +548,56 @@ struct FormattedMarkdownEditModel {
     // would leave its delimiters behind (`****`, `[](url)`), so those go too. Each try is accepted
     // only when the re-rendered text is exactly what was asked for.
     guard visibleRange.length > 0, let first = runs.first, let last = runs.last else { return attempt(runs) }
+    let whole = NSRange(location: 0, length: (markdown as NSString).length)
+    // Select All, then Delete: an empty file, with nothing hidden (a code fence, a `#`) left behind
+    // to swallow what is typed next.
+    if replacement.isEmpty, visibleRange.location == 0, visibleRange.length == sourceOffsets.count {
+      return FormattedMarkdownEditModel(markdown: "")
+    }
+    // Deleting or replacing only line breaks (a blank line) changes only those line breaks in the
+    // file. The fallbacks below could also take a hidden code fence with them and render the same text.
+    if (renderedSource.string as NSString).substring(with: visibleRange).allSatisfy({ $0 == "\n" }) {
+      if replacement.isEmpty, removesFenceBlankLine(runs, in: text) { return nil }
+      return attempt(runs)
+    }
     // One character (Backspace, Delete) is the common case, and needs none of the fallbacks.
     if visibleRange.length == 1, let next = attempt(runs) { return next }
     let claimed = Set(sourceOffsets.compactMap { $0 })
     var start = first.location, end = NSMaxRange(last)
     let span = NSRange(location: start, length: end - start)
     while start > 0, !claimed.contains(start - 1) { start -= 1 }
-    while end < (markdown as NSString).length, !claimed.contains(end) { end += 1 }
+    while end < whole.length, !claimed.contains(end) { end += 1 }
     let extended = NSRange(location: start, length: end - start)
     // Select All across several lines, then type: a fresh script, not one that inherits the old
     // first heading. (One formatted line keeps its formatting, as replacing any selection does.)
     if visibleRange.location == 0, visibleRange.length == sourceOffsets.count, renderedSource.string.contains("\n"),
-      let next = attempt([NSRange(location: 0, length: (markdown as NSString).length)]) { return next }
-    if replacement.isEmpty, start < span.location, end > NSMaxRange(span), let next = attempt([extended]) { return next }
+      let next = attempt([whole]) { return next }
+    if replacement.isEmpty, start < span.location, end > NSMaxRange(span),
+      let next = attempt([extended]) { return next }
     if let next = attempt(runs) { return next }
     if runs.count > 1, let next = attempt([span]) { return next }
     return attempt([extended])
+  }
+
+  /// Keep the blank line separating a fence from visible text when editing only line breaks.
+  private func removesFenceBlankLine(_ runs: [NSRange], in source: NSString) -> Bool {
+    guard !fences.isEmpty else { return false }
+    func isLineEnding(_ index: Int) -> Bool {
+      source.character(at: index) == 10 || source.character(at: index) == 13
+    }
+    return runs.contains { run in
+      var start = run.location, end = NSMaxRange(run)
+      while start > 0, isLineEnding(start - 1) { start -= 1 }
+      while end < source.length, isLineEnding(end) { end += 1 }
+      let bordersFence = fences.contains {
+        ($0.block.location == end && start > 0)
+          || (NSMaxRange($0.block) == start && end < source.length)
+      }
+      guard bordersFence else { return false }
+      let remaining = (start..<run.location).count { source.character(at: $0) == 10 }
+        + (NSMaxRange(run)..<end).count { source.character(at: $0) == 10 }
+      return remaining < 2
+    }
   }
 
   /// Source positions may be absent from literal runs. Accept a fallback alignment
@@ -521,7 +623,7 @@ struct FormattedMarkdownEditModel {
         Self.regexRange(Self.emptyCalloutLineRegex, in: source.substring(with: line)) != nil
       else { continue }
       let next = NSMutableString(string: markdown)
-      next.replaceCharacters(in: line, with: "\n")
+      next.replaceCharacters(in: line, with: lineEnding)
       return checked(next as String, replacing: NSRange(location: index, length: 0), with: "\n")
     }
     return nil
@@ -582,7 +684,10 @@ struct FormattedMarkdownEditModel {
     if index == sourceOffsets.count { return [(markdown as NSString).length] }
     guard let next = sourceOffsets[index] else { return [] }
     if index > 0, let previous = sourceOffsets[index - 1], previous + 1 <= next {
-      return previous + 1 == next ? [next] : [previous + 1, next]
+      let text = markdown as NSString
+      // Never between the two halves of a Windows line ending.
+      let afterPrevious = previous + (text.character(at: previous) == 13 && text.character(at: previous + 1) == 10 ? 2 : 1)
+      return afterPrevious >= next ? [next] : [afterPrevious, next]
     }
     return [next]
   }
@@ -593,8 +698,11 @@ struct FormattedMarkdownEditModel {
       guard let position = value as? AttributedString.MarkdownSourcePosition,
         let positionRange = NSRange(position, in: source)
       else { return }
-      let visible = rendered.attributedSubstring(from: range).string as NSString
       let raw = source as NSString
+      // Foundation can report a position outside this source (NSNotFound next to a `~~~` fence);
+      // leave the run to the monotonic alignment below rather than search an invalid range.
+      guard positionRange.location != NSNotFound, NSMaxRange(positionRange) <= raw.length else { return }
+      let visible = rendered.attributedSubstring(from: range).string as NSString
       let found = raw.range(of: visible as String, options: [], range: positionRange)
       guard found.location != NSNotFound, found.length == range.length else { return }
       for index in 0..<range.length { result[range.location + index] = base + found.location + index }
@@ -622,6 +730,11 @@ struct FormattedMarkdownEditModel {
   private static func listMarker(in line: String) -> (text: String, sourceRange: NSRange)? {
     guard let range = regexRange(listMarkerRegex, in: line) else { return nil }
     return (String(line[range]), NSRange(range, in: line))
+  }
+
+  static func normalisedLineEndings(_ text: String) -> String {
+    // UTF-16, because a Swift String holds "\r\n" as one Character.
+    text.utf16.contains(13) ? text.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n") : text
   }
 
   private static func literalMarkdown(_ text: String, inCode: Bool) -> String? {

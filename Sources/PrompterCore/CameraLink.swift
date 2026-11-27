@@ -228,16 +228,24 @@ public enum PadRemote {
     public var greyCardCheck: Bool?
     /// Switch between a band (true) and Limit (false) alone, so the receiver restores that mode's saved values.
     public var zebraRangeMode: Bool?
+    /// Framing extras, as in the Mac's Guides tab: the centre dot instead of the cross, the guide colour ("#RRGGBB"),
+    /// guide strength and the darkening outside the frame marker (both 0...100 per cent). The receiver clamps.
+    public var centreDot: Bool?
+    public var guideColour: String?
+    public var guideStrength: Int?
+    public var shade: Int?
     public init(zebras: Bool? = nil, falseColour: Bool? = nil, thirds: Bool? = nil,
       centre: Bool? = nil, marker: String? = nil, exposureKey: Bool? = nil, rotation: Int? = nil,
       zebraPurpose: String? = nil, zebraLevel: Int? = nil, zebraRange: Int? = nil,
       skinTone: String? = nil, skinLevel: Int? = nil, skinRange: Int? = nil, greyCardCheck: Bool? = nil,
-      zebraRangeMode: Bool? = nil) {
+      zebraRangeMode: Bool? = nil, centreDot: Bool? = nil, guideColour: String? = nil, guideStrength: Int? = nil,
+      shade: Int? = nil) {
       self.zebras = zebras; self.falseColour = falseColour; self.thirds = thirds
       self.centre = centre; self.marker = marker; self.exposureKey = exposureKey; self.rotation = rotation
       self.zebraPurpose = zebraPurpose; self.zebraLevel = zebraLevel; self.zebraRange = zebraRange
       self.skinTone = skinTone; self.skinLevel = skinLevel; self.skinRange = skinRange
       self.greyCardCheck = greyCardCheck; self.zebraRangeMode = zebraRangeMode
+      self.centreDot = centreDot; self.guideColour = guideColour; self.guideStrength = guideStrength; self.shade = shade
     }
   }
 

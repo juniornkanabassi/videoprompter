@@ -6,8 +6,9 @@ struct EditorTextControls: View {
   var showsReadingLink = false
   @Environment(\.openSettings) private var openSettings
   var body: some View {
-    ReadingChoice(title: "Editor font", values: AvailableFonts.editor, names: AvailableFonts.editor,
+    ReadingChoice(title: "Editor font", values: [""] + AvailableFonts.editor, names: ["Same as presenter"] + AvailableFonts.editor,
       selection: $store.previewFontName, zoom: store.uiZoom)
+    EditorColumnChoice(store: store)
     VStack(alignment: .leading, spacing: Space.xs) {
       Text("Editor text size")
       Text("\(Int(store.previewFontSize)) pt").font(UIType.secondary).monospacedDigit()
@@ -36,6 +37,10 @@ struct EditorTextPopover: View {
       footer: { Text("Changes only the writing surface.").font(.callout).foregroundStyle(.primary) }
     }
       .formStyle(.grouped).uiZoom(store.uiZoom)
-      .frame(width: min(560, 320 * store.uiZoom), height: min(540, 280 * store.uiZoom))
+      .frame(width: Self.size(zoom: store.uiZoom).width, height: Self.size(zoom: store.uiZoom).height)
+  }
+  /// Tall enough for every row and the footer at each interface size.
+  static func size(zoom: Double) -> CGSize {
+    CGSize(width: min(560, 320 * zoom), height: 360 * zoom)
   }
 }

@@ -49,6 +49,8 @@ enum PresenterDisplayMode: String, Codable, CaseIterable, Identifiable {
       guard !recordingLocked, newValue != storedSelectedUID else { return }
       let transferringGuides = pendingGuides != nil && newValue != nil
       storedSelectedUID = newValue
+      returnedAfterRestart = false
+      returnCheck?.cancel(); returnCheck = nil
       framingGuidesBypassed = false
       if let pendingGuides, newValue != nil {
         self.pendingGuides = nil
@@ -370,18 +372,31 @@ enum PresenterDisplayMode: String, Codable, CaseIterable, Identifiable {
   /// again to an app that was already open, while a newly started process sees them at once.
   /// So while the chosen camera is missing, a short-lived copy of this app is asked what it sees.
   func watchForReturnedCamera() {
-    guard returnCheck == nil, !returnedAfterRestart, !CaptureAccess.isAgentOrTest,
-      let executable = Bundle.main.executableURL else { return }
+    guard returnCheck == nil, !returnedAfterRestart else { return }
+    let probe: @Sendable (String) async -> Bool
+    if let returnProbe { probe = returnProbe } else {
+      guard !CaptureAccess.isAgentOrTest, let executable = Bundle.main.executableURL else { return }
+      probe = { await Self.freshProcessLists($0, executable: executable) }
+    }
     returnCheck = Task { [weak self] in
       var delay = 3.0
       while !Task.isCancelled, let uid = self?.selectedUID, self?.devices.contains(where: { $0.uid == uid }) == false {
-        if await Self.freshProcessLists(uid, executable: executable) { self?.returnedAfterRestart = true; break }
+        if await probe(uid), !Task.isCancelled,
+          self?.selectedUID == uid, self?.connectedSelectedUID == nil
+        {
+          self?.returnedAfterRestart = true
+          break
+        }
         try? await Task.sleep(for: .seconds(delay))
         delay = min(60, delay * 1.5)
       }
-      self?.returnCheck = nil
+      // A cancelled check was already replaced or cleared by the camera change.
+      if !Task.isCancelled { self?.returnCheck = nil }
     }
   }
+  /// Tests stand in for the short-lived copy of the app.
+  var returnProbe: (@Sendable (String) async -> Bool)?
+  var isWatchingForReturnedCamera: Bool { returnCheck != nil }
 
   nonisolated private static func freshProcessLists(_ uid: String, executable: URL) async -> Bool {
     await withCheckedContinuation { done in
@@ -410,12 +425,24 @@ enum PresenterDisplayMode: String, Codable, CaseIterable, Identifiable {
     NSApp.terminate(nil)
   }
 
+  /// The shared preview releases its old input when the driver drops the device. The saved choice
+  /// and its guides stay intact so that a returned device with the same ID can be attached again.
+  var connectedSelectedUID: String? {
+    guard let selectedUID, devices.contains(where: { $0.uid == selectedUID }) else { return nil }
+    return selectedUID
+  }
+
   /// Inventory only: validating a setup must not select a camera or open capture.
-  func refreshDevices() {
-    let next = Self.discovered().map { device in var d = device; d.nickname = nicknames[d.uid]; return d }
+  func refreshDevices(_ discovered: [CameraDevice] = CameraModel.discovered()) {
+    let next = discovered.map { device in var d = device; d.nickname = nicknames[d.uid]; return d }
     // Reassigning an unchanged list would still redraw every view that shows a camera.
     if next != devices { devices = next }
-    if let selectedUID, !devices.contains(where: { $0.uid == selectedUID }) { watchForReturnedCamera() }
+    if connectedSelectedUID == nil {
+      if selectedUID != nil { watchForReturnedCamera() }
+    } else {
+      returnedAfterRestart = false
+      returnCheck?.cancel(); returnCheck = nil
+    }
   }
 
   func refresh() {

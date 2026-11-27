@@ -32,6 +32,107 @@ final class CameraTests: XCTestCase {
     XCTAssertNil(CameraModel.resolve("uid-obs", in: []))
   }
 
+  func testThePreviewOnlyUsesTheSavedDeckLinkWhileItIsPresent() {
+    let model = CameraModel(defaults: defaults())
+    let camera = CameraDevice(uid: "89:0ca06470:00000000:Video", name: "Blackmagic Cam A")
+    model.selectedUID = camera.uid
+    model.guides.thirds = true
+    model.refreshDevices([camera])
+    XCTAssertEqual(model.connectedSelectedUID, camera.uid)
+
+    model.refreshDevices(cameras)
+    XCTAssertNil(model.connectedSelectedUID)
+    XCTAssertEqual(model.selectedUID, camera.uid)
+
+    model.refreshDevices(cameras + [camera])
+    XCTAssertEqual(model.connectedSelectedUID, camera.uid)
+    XCTAssertTrue(model.guides.thirds)
+  }
+
+  func testACameraLostDuringATakeIsAttachedAgainOnceTheTakeIsFinished() {
+    let cam = "89:0ca06470:00000000:Video"
+    var reconnect = CameraReconnect()
+    // The DeckLink drops out mid-take; the recorder keeps the dead input until its file is finished.
+    reconnect.lost(cam, attached: cam)
+    XCTAssertFalse(reconnect.forces(cam, attached: cam, takeInProgress: true))
+    // It is back with the same ID before finalisation: nothing is attached while the take holds it.
+    XCTAssertNil(reconnect.due(attached: cam, takeInProgress: true, present: { _ in true }))
+    // The take lets go. With only the iPad feed (no preview calling select), the session itself attaches it.
+    XCTAssertEqual(reconnect.due(attached: cam, takeInProgress: false, present: { _ in true }), cam)
+    XCTAssertTrue(reconnect.forces(cam, attached: cam, takeInProgress: false), "a preview's select also reattaches")
+    // An input that still fails to open keeps the reconnect pending; one that attaches clears it.
+    reconnect.selected(cam, attached: false)
+    XCTAssertEqual(reconnect.pending, cam)
+    reconnect.selected(cam, attached: true)
+    XCTAssertNil(reconnect.pending)
+    XCTAssertFalse(reconnect.forces(cam, attached: cam, takeInProgress: false))
+  }
+
+  func testAReconnectWaitsForTheCameraAndIsDroppedWhenAnotherIsChosen() {
+    var reconnect = CameraReconnect()
+    reconnect.lost("other", attached: "cam")
+    XCTAssertNil(reconnect.pending, "another device leaving changes nothing")
+    reconnect.lost("cam", attached: "cam")
+    XCTAssertNil(reconnect.due(attached: "cam", takeInProgress: false, present: { _ in false }))
+    reconnect.selected(nil, attached: false)
+    XCTAssertNil(reconnect.pending)
+  }
+
+  func testAFailedReattachIsTriedAgainWithNothingAttached() {
+    let cam = "89:0ca06470:00000000:Video"
+    var reconnect = CameraReconnect()
+    reconnect.lost(cam, attached: cam)
+    XCTAssertEqual(reconnect.due(attached: cam, takeInProgress: false, present: { _ in true }), cam)
+    // The first attempt could not open an input, so the session has nothing attached.
+    reconnect.selected(cam, attached: false)
+    XCTAssertEqual(reconnect.due(attached: nil, takeInProgress: false, present: { _ in true }), cam)
+    XCTAssertNil(reconnect.due(attached: "another", takeInProgress: false, present: { _ in true }))
+  }
+
+  func testRecordLetsSelectReattachAReturnedCameraBeforeHoldingTheInputs() {
+    let recorder = CameraRecorder.shared
+    let session = SharedCameraSession.shared
+    recorder.phase = .preparing
+    defer { recorder.phase = .idle }
+    XCTAssertFalse(session.takeInProgress, "select still reattaches while the take prepares")
+    var reconnect = CameraReconnect()
+    reconnect.lost("cam", attached: "cam")
+    XCTAssertTrue(reconnect.forces("cam", attached: "cam", takeInProgress: session.takeInProgress))
+    recorder.phase = .waitingForFrames
+    XCTAssertTrue(session.takeInProgress)
+  }
+
+  func testTheReturnCheckStopsWhenTheChosenCameraIsBack() {
+    let model = CameraModel(defaults: defaults())
+    let camera = CameraDevice(uid: "89:0ca06470:00000000:Video", name: "Cam A")
+    model.returnProbe = { _ in false }
+    model.selectedUID = camera.uid
+    model.refreshDevices(cameras)
+    XCTAssertTrue(model.isWatchingForReturnedCamera)
+    model.refreshDevices(cameras + [camera])
+    XCTAssertFalse(model.isWatchingForReturnedCamera)
+  }
+
+  func testTheRecordersTakeHoldsTheSharedSessionsInputs() {
+    let recorder = CameraRecorder.shared
+    let session = SharedCameraSession.shared
+    XCTAssertEqual(recorder.phase, .idle)
+    recorder.phase = .saving
+    XCTAssertTrue(session.takeInProgress)
+    recorder.phase = .idle
+    XCTAssertFalse(session.takeInProgress)
+  }
+
+  func testChoosingAnotherCameraStopsWaitingForTheOldOne() {
+    let model = CameraModel(defaults: defaults())
+    model.returnProbe = { _ in false }
+    model.selectedUID = "89:0ca06470:00000000:Video"
+    model.refreshDevices(cameras)
+    XCTAssertTrue(model.isWatchingForReturnedCamera)
+    model.selectedUID = cameras[0].uid
+    XCTAssertFalse(model.isWatchingForReturnedCamera)
+  }
+
   func testChoicesSurviveTheWindowClosing() {
     let store = defaults()
     let model = CameraModel(defaults: store)

@@ -190,14 +190,7 @@ struct IPadRemoteView: View {
         BarToggle(title: "Guides", symbol: "squareshape.split.3x3", isOn: state.guides?.thirds == true || state.guides?.centre == true) {
           let on = state.guides?.thirds != true && state.guides?.centre != true
           link.send(.cameraGuides(.init(thirds: on, centre: false)))
-        }.contextMenu {
-          Toggle("Thirds", isOn: Binding(get: { state.guides?.thirds ?? false }, set: { link.send(.cameraGuides(.init(thirds: $0))) }))
-          Toggle("Centre", isOn: Binding(get: { state.guides?.centre ?? false }, set: { link.send(.cameraGuides(.init(centre: $0))) }))
-          Picker("Frame marker", selection: Binding(get: { state.guides?.marker ?? "Off" }, set: { link.send(.cameraGuides(.init(marker: $0))) })) {
-            Text("Off").tag("Off")
-            ForEach(CameraAspect.presets) { Text($0.label).tag($0.label) }
-          }
-        }
+        }.contextMenu { guidesMenu(state.guides ?? .init()) }
       }
     } options: {
       PresenterTurnControls(mirror: Binding(get: { state.look?.horizontalMirror ?? false }, set: link.setMirror),
@@ -329,6 +322,7 @@ struct IPadRemoteView: View {
           }
         }
       } header: { Label("On this Mac", systemImage: "laptopcomputer") }
+      macChannelPicker(state)
       Divider()
       Section {
         if let microphones = state.localMicrophones, !microphones.isEmpty {
@@ -341,6 +335,57 @@ struct IPadRemoteView: View {
           deviceChoice("iPad microphone", onIPad: true, selected: state.voiceSource == "iPad") { link.chooseMicrophone("", onIPad: true) }
         }
       } header: { Label("On " + (state.deviceName ?? "iPad"), systemImage: "ipad") }
+    }
+  }
+  static let guideColours = [("Blue", "#3F8CFF"), ("White", "#FFFFFF"), ("Yellow", "#FFD60A"), ("Red", "#FF453A"), ("Green", "#30D158")]
+  /// The Guides right-click menu. Colour, strength and darkening need an iPad that reports them (iPad 3.1 on);
+  /// an older iPad would ignore them, so they are left out rather than shown doing nothing.
+  @ViewBuilder func guidesMenu(_ guides: PadRemote.Guides) -> some View {
+    let send = { link.send(.cameraGuides($0)) }
+    Toggle("Thirds", isOn: Binding(get: { guides.thirds ?? false }, set: { send(.init(thirds: $0)) }))
+    if guides.guideColour == nil {
+      Toggle("Centre", isOn: Binding(get: { guides.centre ?? false }, set: { send(.init(centre: $0)) }))
+    } else {
+      Picker("Centre", selection: Binding(get: { guides.centreDot == true ? "Dot" : guides.centre == true ? "Cross" : "Off" }, set: {
+        send(.init(centre: $0 == "Cross", centreDot: $0 == "Dot"))
+      })) { ForEach(["Off", "Cross", "Dot"], id: \.self) { Text($0).tag($0) } }
+    }
+    Picker("Frame marker", selection: Binding(get: { guides.marker ?? "Off" }, set: { send(.init(marker: $0)) })) {
+      Text("Off").tag("Off")
+      ForEach(CameraAspect.presets) { Text($0.label).tag($0.label) }
+    }
+    if let colour = guides.guideColour {
+      // A value set on the iPad's own Settings that is not a step here stays listed (as Custom for a colour).
+      let current = colour.uppercased(), strength = guides.guideStrength ?? 85, shade = guides.shade ?? 50
+      Picker("Guide colour", selection: Binding(get: { current }, set: { send(.init(guideColour: $0)) })) {
+        ForEach(Self.guideColours + (Self.guideColours.contains { $0.1 == current } ? [] : [("Custom", current)]), id: \.1) { Text($0.0).tag($0.1) }
+      }
+      Picker("Guide strength", selection: Binding(get: { strength }, set: { send(.init(guideStrength: $0)) })) {
+        ForEach(Array(Set([25, 50, 75, 85, 100, strength])).sorted(), id: \.self) { Text("\($0)%").tag($0) }
+      }
+      Picker("Darken outside frame", selection: Binding(get: { shade }, set: { send(.init(shade: $0)) })) {
+        ForEach(Array(Set([0, 25, 50, 75, shade])).sorted(), id: \.self) { Text($0 == 0 ? "Off" : "\($0)%").tag($0) }
+      }
+    }
+  }
+  /// Left, Right or Both for the Mac mic voice follow hears, shown only for a mic with more than one channel, as in
+  /// the Mac presenter's Mic menu.
+  @ViewBuilder private func macChannelPicker(_ state: PadRemote.State) -> some View {
+    // The Mac's own status first: the copy relayed back through the iPad lags a report behind.
+    let mac = link.macStatus.microphones == nil ? state.macStatus ?? link.macStatus : link.macStatus
+    if state.voiceSource == "Mac", let id = state.selectedMicrophone,
+      let source = (mac.microphones ?? []).first(where: { $0.id == id }), (source.channels ?? 1) > 1 {
+      Picker("Channel", selection: Binding(get: { AudioChannel(rawValue: mac.microphoneChannel ?? "") ?? .both },
+        set: { link.setMacMicrophoneChannel($0) })) {
+        ForEach(AudioChannel.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+      }
+    }
+    if state.voiceSource == "Mac" {
+      // The Settings slider's value stays listed when it is not one of these steps.
+      let gain = store.settings.inputGain
+      Picker("Microphone volume", selection: Binding(get: { gain }, set: { link.setMacMicrophoneGain($0) })) {
+        ForEach(Array(Set([0.5, 0.75, 1, 1.5, 2, 3, 4, gain])).sorted(), id: \.self) { Text("\(Int(($0 * 100).rounded()))%").tag($0) }
+      }
     }
   }
   private func scriptMenu(_ state: PadRemote.State, title: String? = nil) -> some View {
@@ -373,7 +418,11 @@ struct IPadRemoteView: View {
           if state.mode != "Voice" {
             Stepper("\(state.speed) wpm", value: Binding(get: { state.speed }, set: { link.send(.speed($0)) }), in: 20...300, step: 10)
           }
-        }))
+        }),
+        fontWeight: Binding(get: { state.look?.fontWeight ?? "Regular" }, set: { link.send(.look(.init(fontWeight: $0))) }),
+        alignment: Binding(get: { state.look?.alignment ?? "Left" }, set: { link.send(.look(.init(alignment: $0))) }),
+        textColour: Binding(get: { state.look?.textColorHex ?? "#FFFFFF" }, set: { link.send(.look(.init(textColorHex: $0))) }),
+        stageDirections: Binding(get: { state.look?.showCues ?? false }, set: { link.send(.look(.init(showCues: $0))) }))
       if let presets = state.presets, !presets.isEmpty {
         Menu("Reading presets") { ForEach(presets, id: \.self) { name in Button(name) { link.send(.preset(name)) } } }
       }

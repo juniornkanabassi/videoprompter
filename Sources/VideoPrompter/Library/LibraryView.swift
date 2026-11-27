@@ -256,7 +256,7 @@ struct LibraryView: View {
         Text("Import \(value.sourceURL.lastPathComponent)").font(.headline)
         ScrollView {
           Text(value.markdown).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
-        }.font(Font(FormattedMarkdownEditModel.font(name: store.previewFontName, size: store.previewFontSize)))
+        }.font(Font(FormattedMarkdownEditModel.font(name: store.editorFontName, size: store.previewFontSize)))
           .frame(minHeight: 220)
         if AppStore.importTarget(for: value).linkTo != nil {
           Label("This file will be linked both ways. Editing here changes the original Markdown file. Changes to that file also appear here.", systemImage: "link")
@@ -577,10 +577,9 @@ private struct EditorView: View {
             .font(.callout).foregroundStyle(.primary).frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, compact ? Space.md : 24).padding(.vertical, Space.md)
         }
-        FormattedMarkdownEditor(markdown: $text, fontName: store.previewFontName,
-          fontSize: store.previewFontSize, onUnsupportedEdit: {
-            editNotice = "That change could not be applied safely. Your text is unchanged. Try a smaller selection."
-          }).help("Type or paste your script; changes save automatically").padding(compact ? Space.md : Space.xxl)
+        LibraryScriptEditor(store: store, markdown: $text, padding: compact ? Space.md : Space.xxl) {
+          editNotice = "That change could not be applied safely. Your text is unchanged. Try a smaller selection."
+        }
       }
       .onChange(of: text) { _, value in editNotice = nil; store.updateMarkdown(value, for: script.metadata.id); scheduleSave() }
       .onChange(of: title) { _, _ in scheduleSave() }

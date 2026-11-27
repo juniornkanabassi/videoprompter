@@ -616,7 +616,9 @@ final class AppStoreTests: XCTestCase {
     let first = flushedAtTeardown(AppStore(arguments: ["test", "--data-directory", root.path], defaults: defaults))
     XCTAssertEqual(first.settings.fontName, "Lexend Deca")
     XCTAssertEqual(first.sourceFontName, "Lexend Deca")
-    XCTAssertEqual(first.previewFontName, "Lexend Deca")
+    // The library editor follows the presenter's font until the person picks one.
+    XCTAssertEqual(first.previewFontName, "")
+    XCTAssertEqual(first.editorFontName, first.settings.fontName)
     first.settings.fontSize = 83
     first.savePreset(named: "Camera")
     first.settings.fontSize = 27

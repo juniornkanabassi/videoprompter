@@ -784,14 +784,15 @@ extension PadStore {
       scriptPreview: open ? session.document.spokenTokens.dropFirst(max(0, session.tokenIndex)).prefix(30).map(\.text).joined(separator: " ") : nil,
       cameraOnly: cameraOnly, linkHeartbeat: true, markdown: open ? session.activeRecord?.markdown : nil,
       guides: .init(zebras: camera.guides.zebras, falseColour: camera.guides.falseColour,
-        thirds: camera.guides.thirds, centre: camera.guides.axes, marker: camera.guides.marker?.label ?? "Off",
+        thirds: camera.guides.thirds, centre: camera.guides.axes || camera.guides.bullseye, marker: camera.guides.marker?.label ?? "Off",
         exposureKey: defaults.object(forKey: "presenterExposureKey") as? Bool ?? true,
         rotation: camera.guides.rotation.rawValue,
         zebraPurpose: camera.guides.validatedZebraPurpose.rawValue,
         zebraLevel: camera.guides.zebraLevel, zebraRange: camera.guides.zebraRange,
         skinTone: camera.guides.skinTone.rawValue,
         skinLevel: camera.guides.skinReference.level, skinRange: camera.guides.skinReference.range,
-        greyCardCheck: camera.guides.greyCardCheck),
+        greyCardCheck: camera.guides.greyCardCheck, centreDot: camera.guides.bullseye, guideColour: camera.guides.colorHex,
+        guideStrength: Int((camera.guides.opacity * 100).rounded()), shade: Int((camera.guides.shadeOpacity * 100).rounded())),
       micLevelDB: micOn ? micMeter.levelDB : -60,
       localCameras: localCameras, localMicrophones: localMicrophones,
       localCameraID: camera.isShowingMac ? nil : camera.selectedID, localCameraOn: camera.isOn, cameraUsesMac: camera.isShowingMac,
@@ -836,12 +837,7 @@ extension PadStore {
       if let value = update.zebras { guides.changeExposure { $0.zebras = value } }
       if let value = update.falseColour { guides.changeExposure { $0.falseColour = value } }
       guides.applyExposure(update)
-      if let value = update.thirds { guides.thirds = value }
-      if let value = update.centre { guides.axes = value }
-      if let value = update.marker {
-        if value == "Off" { guides.marker = nil }
-        else if let marker = CameraAspect.presets.first(where: { $0.label == value }) { guides.marker = marker }
-      }
+      guides.applyFraming(update)
       guides.sanitise()
       camera.guides = guides
       if let value = update.exposureKey { defaults.set(value, forKey: "presenterExposureKey") }

@@ -170,21 +170,27 @@ struct PresenterView: View {
           if camera.presentsWithVideo || camera.cleanView {
             Group {
               if let referencePicture { Image(nsImage: referencePicture).resizable().scaledToFit() }
-              else { CameraPreview(model: camera, presenter: true, hidesExposureAids: false) }
+              // Zebras and false colour would sit behind the words being edited.
+              else { CameraPreview(model: camera, presenter: true, hidesExposureAids: editing) }
             }.frame(maxWidth: .infinity, maxHeight: .infinity)
               // Focus keeps the picture running (a take may be on) but out of sight: no zebras, false colour or guides behind the words.
               .opacity(focusActive ? 0 : 1)
               .task { if startsCamera { camera.start() } }
           }
           if showsScript {
+            let backdrop = Self.backdropOpacity(saved: store.settings.backdropOpacity(withVideo: camera.presentsWithVideo), reduceTransparency: reduceTransparency)
             Color(nsColor: NSColor(hex: store.settings.backgroundColorHex) ?? .black)
-              .opacity(editing ? 1 : Self.backdropOpacity(saved: store.settings.backdropOpacity(withVideo: camera.presentsWithVideo), reduceTransparency: reduceTransparency))
+              // Editing keeps the reading darkness, so the camera still shows behind the words.
+              .opacity(backdrop)
             if editing {
               // Save and Cancel stay upright; only the text itself follows the mirror and rotation settings.
-              PresenterEditingSurface(session: session, draft: draft, settings: store.settings, width: regionWidth, centreShift: meterWidth / 2, zoom: controlZoom,
+              // The picture fills the whole stage while editing; the text keeps the reading column's
+              // wrap width, centred on the stage, with the meter strip's width split either side.
+              PresenterEditingSurface(session: session, draft: draft, settings: store.settings, width: regionWidth, zoom: controlZoom,
+                overVideo: camera.presentsWithVideo && !focusActive, backdrop: backdrop,
                 isSaving: draft.isSaving, save: { Task { await draft.confirm(store: store) } }, cancel: { draft.requestCancel() }) {
                 editorNotice = "That change could not be applied safely. Your text is unchanged. Try a smaller selection."
-              }
+              }.padding(.horizontal, meterWidth / 2)
             } else {
               PresenterScriptView(session: session, settings: store.settings,
                 guideFraction: guideFraction,
@@ -219,8 +225,7 @@ struct PresenterView: View {
           MicMeterView(meter: recorder.inputMeter, micName: inputName, isListening: micListening, typeScale: meterTypeScale, showsClipBadge: shell.adjustTab != .mic)
             .frame(width: stripWidth, height: max(0, geometry.size.height / meterZoom - 32)).uiZoom(meterZoom)
             .frame(width: meterWidth).padding(.vertical, Space.md)
-        } else if meterWidth > 0 {
-          // Editing keeps the strip, so the text wraps as in reading; it takes the editor's backdrop.
+        } else if meterWidth > 0, !editing {
           Color(nsColor: NSColor(hex: store.settings.backgroundColorHex) ?? .black).frame(width: meterWidth)
         }
       }.foregroundStyle(.white)
@@ -702,10 +707,11 @@ struct PresenterEditingSurface: View {
   let settings: PrompterSettings
   /// The width the reading text column is centred in.
   let width: CGFloat
-  /// The empty meter strip beside the editor: the box moves over by half of it, so it sits in the middle of
-  /// the stage and not of the stage less that strip. Its text keeps the reading column's width.
-  var centreShift: CGFloat = 0
   var zoom = 1.0
+  /// The camera is behind the words: they take a halo, and the box darkens enough to read.
+  var overVideo = false
+  /// The stage's own darkness over the camera, 0 to 1.
+  var backdrop = 1.0
   var isSaving = false
   var save: () -> Void = {}
   var cancel: () -> Void = {}
@@ -713,6 +719,21 @@ struct PresenterEditingSurface: View {
   private static let inset = Space.xl
   /// The header row above the text: the same height as the Save and Cancel buttons plus their padding.
   static let headerHeight = PresenterBar.height + 2 * Space.sm
+  /// How dark the picture must be behind editable text, counting the stage's own backdrop: white text
+  /// over a pure white frame then keeps about 4.7:1 contrast before its halo.
+  static let minimumDarkness = 0.55
+  /// The extra black inside the box that keeps every colour channel behind the words at or below
+  /// `1 - minimumDarkness`, over a white frame: the backdrop colour at its opacity, plus the frame
+  /// showing through. `brightness` is the backdrop colour's brightest channel, 0 for black.
+  static func textScrim(backdrop: Double, brightness: Double = 0) -> Double {
+    let opacity = min(1, max(0, backdrop))
+    let behind = min(1, max(0, brightness)) * opacity + (1 - opacity)
+    return behind > 0 ? max(0, 1 - (1 - minimumDarkness) / behind) : 0
+  }
+  static func brightness(hex: String) -> Double {
+    guard let colour = NSColor(hex: hex)?.usingColorSpace(.sRGB) else { return 0 }
+    return Double(max(colour.redComponent, colour.greenComponent, colour.blueComponent))
+  }
 
   var body: some View {
     let measure = ScriptTextView.measureCappedFraction(width: width, textWidth: settings.textWidth, fontSize: settings.fontSize)
@@ -720,7 +741,6 @@ struct PresenterEditingSurface: View {
     let shape = RoundedRectangle(cornerRadius: AlphaStyle.cardCorner)
     let boxWidth = max(1, width - 2 * max(0, columnInset - Self.inset))
     let sidePadding = max(0, columnInset - Self.inset)
-    let shift = min(centreShift, sidePadding)
     GeometryReader { geometry in
       let header = Self.headerHeight * zoom
       let available = max(1, geometry.size.height - Space.xl - Space.xxl - header)
@@ -728,19 +748,22 @@ struct PresenterEditingSurface: View {
       VStack(spacing: 0) {
         PresenterEditingBand(isSaving: isSaving, compact: boxWidth / zoom < 560, save: save, cancel: cancel)
           .uiZoom(zoom).fixedSize(horizontal: false, vertical: true).environment(\.colorScheme, .dark)
-        PresenterEditorView(session: session, draft: draft, settings: settings, sideInset: Self.inset, onUnsupportedEdit: onUnsupportedEdit)
+        PresenterEditorView(session: session, draft: draft, settings: settings, sideInset: Self.inset, overVideo: overVideo, onUnsupportedEdit: onUnsupportedEdit)
           .scaleEffect(x: settings.horizontalMirror ? -1 : 1, y: settings.verticalMirror ? -1 : 1)
           .rotationEffect(.degrees(Double(settings.rotation)))
           // With the text container's own 8 pt, the first line's letters sit about as far below the header as from the left edge.
           .padding(.top, Space.sm)
           .frame(height: available)
       }
-      .background(shape.fill(.white.opacity(0.1)))
+      // The camera shows through at the reading darkness, but never brighter than `minimumDarkness`
+      // behind the words, so white text still reads over a bright frame. The header band stays solid.
+      .background(shape.fill(.black.opacity(overVideo
+        ? Self.textScrim(backdrop: backdrop, brightness: Self.brightness(hex: settings.backgroundColorHex)) : 0)))
       .clipShape(shape)
       // A plain 1 pt edge, and a soft yellow ring for focus, so Save keeps the strongest yellow.
       .overlay(shape.stroke(.white.opacity(0.3), lineWidth: 1))
       .overlay(shape.inset(by: -3).stroke(AlphaStyle.accent.opacity(0.3), lineWidth: 2))
-      .padding(.leading, sidePadding + shift).padding(.trailing, sidePadding - shift)
+      .padding(.horizontal, sidePadding)
       .padding(.top, Space.xl)
       .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }.accessibilityElement(children: .contain).accessibilityIdentifier("presenter-editing-surface")
@@ -753,6 +776,7 @@ struct PresenterEditorView: View {
   @ObservedObject var draft: PresenterDraft
   let settings: PrompterSettings
   let sideInset: CGFloat
+  var overVideo = false
   var onUnsupportedEdit: () -> Void
 
   var body: some View {
@@ -777,7 +801,8 @@ struct PresenterEditorView: View {
       paragraphSpacing: max(10, settings.fontSize * settings.paragraphSpacing),
       horizontalInset: sideInset,
       alignment: NSTextAlignment(setting: settings.alignment),
-      bold: settings.fontWeight == "Bold")
+      bold: settings.fontWeight == "Bold",
+      shadow: overVideo ? EditorTypography.editingHalo : nil)
   }
 }
 
