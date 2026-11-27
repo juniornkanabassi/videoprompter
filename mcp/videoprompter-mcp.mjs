@@ -45,7 +45,7 @@ function invalidArgument(tool, args) {
   const { properties, required = [] } = tool.inputSchema;
   for (const key of required) if (!Object.hasOwn(args, key)) return `Missing required argument ${key}.`;
   for (const [key, value] of Object.entries(args)) {
-    const p = properties[key];
+    const p = Object.hasOwn(properties, key) ? properties[key] : undefined;
     if (!p) return `Unknown argument ${key}.`;
     const type = p.type === 'integer' ? 'number' : p.type;
     if (typeof value !== type || (p.type === 'integer' && !Number.isSafeInteger(value)) || (type === 'number' && !Number.isFinite(value))) return `Argument ${key} must be ${p.type === 'integer' ? 'an integer' : `a ${p.type}`}.`;
@@ -81,7 +81,7 @@ async function modern(id, method, params) {
 async function handle(line) {
   let request;
   try { request = JSON.parse(line); } catch { send({ id: null, error: { code: -32700, message: 'Parse error' } }); return; }
-  if (!request || request.jsonrpc !== '2.0' || typeof request.method !== 'string' || (Object.hasOwn(request, 'id') && !['string', 'number'].includes(typeof request.id))) { send({ id: ['string', 'number'].includes(typeof request?.id) ? request.id : null, error: { code: -32600, message: 'Invalid request' } }); return; }
+  if (!request || request.jsonrpc !== '2.0' || typeof request.method !== 'string' || (Object.hasOwn(request, 'id') && !['string', 'number'].includes(typeof request.id))) { send({ id: null, error: { code: -32600, message: 'Invalid request' } }); return; }
   if (!Object.hasOwn(request, 'id')) return;
   const id = request.id;
   const meta = isObject(request.params) && isObject(request.params._meta) ? request.params._meta : null;

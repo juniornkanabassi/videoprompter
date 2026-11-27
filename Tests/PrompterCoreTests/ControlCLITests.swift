@@ -238,7 +238,8 @@ extension ControlCLITests {
   func testVersionFlagParsesOffline() throws {
     XCTAssertEqual(try ControlCLI.parse(["--version"]).action, "version")
     XCTAssertEqual(try ControlCLI.parse(["--data-directory", "/tmp/check", "--version"]).action, "version")
-    XCTAssertTrue(ControlCLI.help().contains("--version"))
+    XCTAssertTrue(try ControlCLI.parse(["--version", "--json"]).json)
+    XCTAssertEqual(try ControlCLI.parse(["--json", "--version"]).action, "version")
   }
 
   func testEveryToolHasATitleAndTheFourMCPHints() throws {
@@ -262,7 +263,7 @@ extension ControlCLITests {
     for name in ["script_delete", "script_export", "settings_set", "seek", "back_to_start", "set_mode", "camera_select", "record_stop", "ipad_send"] {
       XCTAssertEqual(hints(name)["destructiveHint"], true, name)
     }
-    for name in ["ipad", "ipad_send", "settings_set", "set_mode", "resume"] { XCTAssertEqual(hints(name)["openWorldHint"], true, name) }
+    for name in ["ipad", "ipad_send", "settings_set", "set_mode", "resume", "script_create", "script_delete", "folder_rename"] { XCTAssertEqual(hints(name)["openWorldHint"], true, name) }
     XCTAssertEqual(hints("script_create")["idempotentHint"], false)
     XCTAssertEqual(about["ipad_send"]?["title"] as? String, "iPad send")
     XCTAssertEqual(about["back_to_start"]?["title"] as? String, "Back to start")

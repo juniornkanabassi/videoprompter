@@ -20,7 +20,7 @@ public enum ControlCLI {
   public static func parse(_ argv: [String]) throws -> Invocation {
     var words: [String] = []; var flags: [String: String] = [:]
     var json = false; var directory: String?; var show = false
-    var readsStandardInput = false
+    var readsStandardInput = false; var version = false
     var i = 0
     while i < argv.count {
       let word = argv[i]; i += 1
@@ -28,7 +28,7 @@ public enum ControlCLI {
       case "--json": json = true
       case "--show": show = true
       case "--help", "-h": return Invocation(action: "help", params: [:], json: json, dataDirectory: directory)
-      case "--version": return Invocation(action: "version", params: [:], json: json, dataDirectory: directory)
+      case "--version": version = true
       default:
         if word.hasPrefix("--") {
           let parts = word.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
@@ -50,6 +50,7 @@ public enum ControlCLI {
         } else { words.append(word) }
       }
     }
+    if version { return Invocation(action: "version", params: [:], json: json, dataDirectory: directory) }
     if words == ["mcp-manifest"], flags.isEmpty, !show { return Invocation(action: "mcp-manifest", params: [:], json: true, dataDirectory: directory) }
     guard let command = ControlProtocol.commands.first(where: { words.starts(with: $0.words) }) else { throw UsageError(description: "Unknown command. Use videoprompter --help.") }
     if !Features.recording && command.action.hasPrefix("record_") {
@@ -82,7 +83,7 @@ public enum ControlCLI {
     return line
   }
   public static func help() -> String {
-    "Usage: videoprompter <command> [options]\nOptions: --json --show (script open/present only) --data-directory <dir> --help --version\nFlags can be written --text-size or --textSize, with a space or =. Use --text - for stdin; --text=- is a literal dash. Text, including stdin, must fit in a 64 KB JSON request; use script import for larger files.\nExit: 0 success, 1 action/connection error, 2 usage error.\n" + ControlProtocol.commands.map { "\n\($0.words.joined(separator: " ")): \($0.summary)\n  \($0.example)\n" + $0.params.map(usage).joined(separator: "\n") }.joined(separator: "\n") + "\nmcp-manifest: print MCP tools JSON from this command table.\n  videoprompter mcp-manifest\n"
+    "Usage: videoprompter <command> [options]\nOptions: --json --show (script open/present only) --data-directory <dir> --help\nFlags can be written --text-size or --textSize, with a space or =. Use --text - for stdin; --text=- is a literal dash. Text, including stdin, must fit in a 64 KB JSON request; use script import for larger files.\nExit: 0 success, 1 action/connection error, 2 usage error.\n" + ControlProtocol.commands.map { "\n\($0.words.joined(separator: " ")): \($0.summary)\n  \($0.example)\n" + $0.params.map(usage).joined(separator: "\n") }.joined(separator: "\n") + "\nmcp-manifest: print MCP tools JSON from this command table.\n  videoprompter mcp-manifest\n"
   }
   /// Report and change nothing.
   static let readOnly: Set<String> = ["status", "script_list", "script_read", "script_trash", "folder_list", "settings_get", "preset_list", "camera_list", "microphone_list"]
@@ -93,9 +94,12 @@ public enum ControlCLI {
   /// Repeating the call may act again. A requestId makes create, import, duplicate, folder create, preset save,
   /// passage steps and record start safe to retry, but the hint describes a call without one.
   static let notIdempotent: Set<String> = ["script_create", "script_import", "script_duplicate", "folder_create", "preset_save", "next_passage", "previous_passage", "record_start", "record_stop", "ipad_send", "ipad"]
-  /// May reach another device or the network: the iPad link, or speech assets macOS or the recogniser can download
-  /// when Voice starts or its language or engine changes.
-  static let openWorld: Set<String> = ["settings_set", "set_mode", "preset_apply", "present", "resume"]
+  /// May reach another device or the network: the iPad link; speech assets macOS or the recogniser can download
+  /// when Voice starts or its language or engine changes; and library or file writes, which iCloud Drive syncs when
+  /// the library (or an export path) is kept there.
+  static let openWorld: Set<String> = ["settings_set", "set_mode", "preset_apply", "present", "resume",
+    "script_create", "script_import", "script_rename", "script_tag", "script_move", "script_duplicate", "script_export",
+    "script_delete", "script_restore", "folder_create", "folder_rename"]
   /// MCP title and annotations per tool, kept beside the legacy tool list so its entries stay unchanged.
   public static func about(_ command: ControlCommand) -> [String: Any] {
     let title = command.words.joined(separator: " ").replacingOccurrences(of: "-", with: " ")

@@ -73,7 +73,9 @@ assert.equal(r[10].result.isError,true); assert.equal(r[10].result.structuredCon
 assert.match(r[10].result.content[0].text,/speed must be an integer/);
 assert.match(r[11].result.structuredContent.error.message,/Missing required argument yes/);
 assert.equal(r[12].error.code,-32022); assert.deepEqual(r[12].error.data,{supported:['2026-07-28'],requested:'1900-01-01'});
-assert.equal(r[13].error.code,-32602); assert.equal(r[14].error.code,-32601); assert.equal(r.old.error.code,-32600);
+assert.equal(r[13].error.code,-32602); assert.equal(r[14].error.code,-32601);
+// Legacy error replies stay byte-identical to 3.0.0: an invalid request is answered with id null.
+assert.equal(r['null'].error.code,-32600); assert.equal(r.old,undefined);
 assert.equal(fs.readFileSync(process.argv[3],'utf8'),'x\nx\n','only the two valid calls reached the CLI');
 const info={'io.modelcontextprotocol/serverInfo':{name:'fake',version:'1.0.0'}};
 assert.equal(r[20].result.resultType,'complete'); assert.deepEqual(r[20].result._meta,info);
@@ -84,5 +86,5 @@ assert.ok(r[21].result.tools.every(t=>!('command' in t)&&t.outputSchema));
 assert.equal(r[22].result.isError,true); assert.equal(r[22].result.structuredContent.ok,false); assert.equal(r[22].result.structuredContent.error.code,'cli_failed');
 assert.equal(r[23].result.isError,true);
 for (const id of [22,23]) assert.equal(r[id].result.content[0].text,JSON.stringify(r[id].result.structuredContent));
-console.log('Modern MCP check passed (both legacy eras, routing on either key, null/array/scalar arguments, schema errors, versions, discovery).');
+console.log('Modern MCP check passed (both legacy eras, routing on either key, null/array/scalar arguments, schema errors, versions, discovery, legacy invalid-request reply).');
 JS

@@ -168,6 +168,26 @@
     ]
    },
    {
+    "name": "version-json",
+    "argv": [
+     "--version",
+     "--json"
+    ],
+    "exit": 0,
+    "offline": true,
+    "new": true,
+    "json": true,
+    "expect": {
+     "ok": true,
+     "data": {
+      "name": "videoprompter"
+     }
+    },
+    "contains": [
+     "{version}"
+    ]
+   },
+   {
     "name": "manifest",
     "argv": [
      "mcp-manifest"
