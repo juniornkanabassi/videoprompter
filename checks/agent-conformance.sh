@@ -41,14 +41,14 @@ fi
 # The app suite (T3): mcp/check-mcp.sh and the whole TestOffscreen-guarded XCTest suite, run by the harness.
 suite=(--run-app-suite)
 [[ -n "${VIDEOPROMPTER_APP_SUITE_RESULT:-}" ]] && suite=(--app-suite-result "$VIDEOPROMPTER_APP_SUITE_RESULT")
-status=0
+rc=0
 python3 -I "$development/Tools/agent_conformance.py" "${args[@]}" "${suite[@]}" --evidence-out "$scratch/evidence.json" \
-  --report "${1:-/private/tmp/videoprompter-conformance-report.json}" || status=$?
+  --report "${1:-/private/tmp/videoprompter-conformance-report.json}" || rc=$?
 selftest="$development/Tools/agent_conformance_selftest.py"
 if [[ -f "$selftest" ]]; then
   python3 -I "$selftest" --evidence "$scratch/evidence.json" --fixture "$src/checks/agent-conformance.fixture.json" \
-    --baseline "$src/checks/agent-conformance.baseline.json" || status=1
+    --baseline "$src/checks/agent-conformance.baseline.json" || rc=1
 else
   print -u2 "NOT RUN: harness self-tests ($selftest is missing)"
 fi
-exit $status
+exit $rc
