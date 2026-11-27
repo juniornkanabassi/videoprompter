@@ -122,6 +122,58 @@ public enum LumixPTP {
   public static let invalidParameter: UInt16 = 0x201D
 }
 
+/// PTP over the network (PTP/IP, CIPA DC-X005) as the S1II speaks it in Tether > Via Network:
+/// every packet is length(4) + type(4) + payload, little-endian, on TCP 15740 (inside TLS on this camera).
+public enum LumixPTPIP {
+  public static let port: UInt16 = 15740
+  public enum Kind: UInt32 {
+    case initCommandRequest = 1, initCommandAck, initEventRequest, initEventAck, initFail
+    case operationRequest, operationResponse, event, startData, data, cancel, endData
+  }
+
+  public static func packet(_ kind: Kind, _ payload: Data) -> Data {
+    var data = Data(); data.appendLE(UInt32(8 + payload.count)); data.appendLE(kind.rawValue); data.append(payload); return data
+  }
+
+  /// Our 16-byte ID, our name (UTF-16, NUL-terminated) and protocol version 1.0.
+  public static func initCommand(guid: UUID, name: String) -> Data {
+    var payload = withUnsafeBytes(of: guid.uuid) { Data($0) }
+    for unit in (name + "\0").utf16 { payload.appendLE(unit) }
+    payload.appendLE(UInt32(0x0001_0000))
+    return packet(.initCommandRequest, payload)
+  }
+
+  public static func initEvent(connection: UInt32) -> Data {
+    var payload = Data(); payload.appendLE(connection); return packet(.initEventRequest, payload)
+  }
+
+  /// An operation; with `out` it is followed by its data phase (start data, then end data).
+  public static func operation(_ code: UInt16, _ params: [UInt32], transaction: UInt32, out: Data? = nil) -> Data {
+    var payload = Data(); payload.appendLE(UInt32(out == nil ? 1 : 2)); payload.appendLE(code); payload.appendLE(transaction)
+    for param in params { payload.appendLE(param) }
+    var data = packet(.operationRequest, payload)
+    if let out {
+      var start = Data(); start.appendLE(transaction); start.appendLE(UInt64(out.count))
+      var end = Data(); end.appendLE(transaction); end.append(out)
+      data.append(packet(.startData, start)); data.append(packet(.endData, end))
+    }
+    return data
+  }
+
+  /// Splits whole packets off the front of `buffer`, leaving any partial one in place.
+  public static func take(_ buffer: inout Data) -> [(kind: UInt32, payload: Data)] {
+    var out: [(UInt32, Data)] = []
+    while buffer.count >= 8 {
+      let bytes = [UInt8](buffer.prefix(8)), length = Int(bytes.le32(0))
+      guard length >= 8 else { buffer.removeAll(); break } // garbage: drop it rather than spin
+      guard buffer.count >= length else { break }
+      out.append((bytes.le32(4), Data(buffer.dropFirst(8).prefix(length - 8))))
+      buffer = Data(buffer.dropFirst(length))
+    }
+    return out
+  }
+}
+
 private extension Data {
   mutating func appendLE<T: FixedWidthInteger>(_ value: T) { Swift.withUnsafeBytes(of: value.littleEndian) { append(contentsOf: $0) } }
 }

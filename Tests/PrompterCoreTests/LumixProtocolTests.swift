@@ -66,4 +66,29 @@ final class LumixProtocolTests: XCTestCase {
     XCTAssertEqual(LumixPTP.responseCode(hex("0c 00 00 00 03 00 01 20 05 00 00 00")), LumixPTP.ok)
     XCTAssertEqual(LumixPTP.responseCode(hex("0c 00 00 00 03 00 02 20 07 00 00 00")), 0x2002)
   }
+
+  func testPTPIPPackets() {
+    let guid = UUID(uuidString: "4D454930-0100-1000-8001-56505C4C4D58")!
+    let initCommand = [UInt8](LumixPTPIP.initCommand(guid: guid, name: "VP"))
+    XCTAssertEqual(Array(initCommand.prefix(8)), [0x22, 0, 0, 0, 1, 0, 0, 0], "length 34, type 1")
+    XCTAssertEqual(Array(initCommand[8..<12]), [0x4D, 0x45, 0x49, 0x30], "GUID in its written byte order")
+    XCTAssertEqual(Array(initCommand[24...]), [0x56, 0, 0x50, 0, 0, 0, 0, 0, 1, 0])
+    XCTAssertEqual([UInt8](LumixPTPIP.operation(0x9414, [LumixPTP.recordingState], transaction: 3)),
+                   [0x16, 0, 0, 0, 6, 0, 0, 0, 1, 0, 0, 0, 0x14, 0x94, 3, 0, 0, 0, 0x13, 0, 0, 0x12])
+    let set = [UInt8](LumixPTPIP.operation(0x9403, [1], transaction: 9, out: Data([0xAA, 0xBB])))
+    XCTAssertEqual(set.count, 22 + 20 + 14, "request, start data, end data")
+    XCTAssertEqual(Array(set[22..<30]), [20, 0, 0, 0, 9, 0, 0, 0])
+    XCTAssertEqual(Array(set[42...]), [14, 0, 0, 0, 12, 0, 0, 0, 9, 0, 0, 0, 0xAA, 0xBB])
+  }
+
+  func testPTPIPReassembly() {
+    // A response (type 7, OK, transaction 3) arriving in two pieces, with half the next packet behind it.
+    var buffer = hex("0e 00 00 00 07 00 00 00 01 20")
+    XCTAssertTrue(LumixPTPIP.take(&buffer).isEmpty)
+    buffer.append(hex("03 00 00 00 0c 00 00"))
+    let packets = LumixPTPIP.take(&buffer)
+    XCTAssertEqual(packets.map(\.kind), [7])
+    XCTAssertEqual([UInt8](packets[0].payload), [0x01, 0x20, 3, 0, 0, 0])
+    XCTAssertEqual([UInt8](buffer), [0x0c, 0, 0])
+  }
 }
