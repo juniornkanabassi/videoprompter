@@ -1,5 +1,5 @@
 import Foundation
-import PrompterCore
+@testable import PrompterCore
 import XCTest
 
 final class ControlCLITests: XCTestCase {
@@ -233,5 +233,42 @@ extension ControlCLITests {
       XCTAssertFalse(args.contains("--agent-screen"), channel)
     }
     XCTAssertTrue(try ControlLaunch.arguments(appPath: nil, bundleID: ControlProtocol.bundleID + ".development", dataDirectory: nil).contains("--agent-screen"))
+  }
+
+  func testVersionFlagParsesOffline() throws {
+    XCTAssertEqual(try ControlCLI.parse(["--version"]).action, "version")
+    XCTAssertEqual(try ControlCLI.parse(["--data-directory", "/tmp/check", "--version"]).action, "version")
+    XCTAssertTrue(ControlCLI.help().contains("--version"))
+  }
+
+  func testEveryToolHasATitleAndTheFourMCPHints() throws {
+    let actions = Set(ControlProtocol.commands.map(\.action))
+    // A misspelt action in a hint list would silently fall back to the default hint.
+    for list in [ControlCLI.readOnly, ControlCLI.nonDestructiveWrites, ControlCLI.notIdempotent, ControlCLI.openWorld] {
+      XCTAssertTrue(list.isSubset(of: actions), "\(list.subtracting(actions))")
+    }
+    XCTAssertTrue(ControlCLI.readOnly.isDisjoint(with: ControlCLI.nonDestructiveWrites))
+    let manifest = ControlCLI.manifest(version: "9.9.9")
+    let about = try XCTUnwrap(manifest["about"] as? [String: [String: Any]])
+    XCTAssertEqual(Set(about.keys), actions)
+    for (name, entry) in about {
+      XCTAssertFalse((entry["title"] as? String ?? "").isEmpty, name)
+      let hints = try XCTUnwrap(entry["annotations"] as? [String: Bool], name)
+      XCTAssertEqual(Set(hints.keys), ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"], name)
+      if hints["readOnlyHint"] == true { XCTAssertEqual(hints["destructiveHint"], false, name) }
+    }
+    func hints(_ name: String) -> [String: Bool] { about[name]?["annotations"] as? [String: Bool] ?? [:] }
+    XCTAssertEqual(hints("status"), ["readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false])
+    for name in ["script_delete", "script_export", "settings_set", "seek", "back_to_start", "set_mode", "camera_select", "record_stop", "ipad_send"] {
+      XCTAssertEqual(hints(name)["destructiveHint"], true, name)
+    }
+    for name in ["ipad", "ipad_send", "settings_set", "set_mode", "resume"] { XCTAssertEqual(hints(name)["openWorldHint"], true, name) }
+    XCTAssertEqual(hints("script_create")["idempotentHint"], false)
+    XCTAssertEqual(about["ipad_send"]?["title"] as? String, "iPad send")
+    XCTAssertEqual(about["back_to_start"]?["title"] as? String, "Back to start")
+    // The legacy tools/list entries keep exactly their old keys.
+    for tool in try XCTUnwrap(manifest["tools"] as? [[String: Any]]) {
+      XCTAssertEqual(Set(tool.keys), ["name", "description", "command", "inputSchema"])
+    }
   }
 }

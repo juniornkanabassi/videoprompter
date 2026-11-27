@@ -85,6 +85,7 @@ The command lives inside the app:
 ```sh
 VP="/Applications/Video Prompter.app/Contents/Helpers/videoprompter"
 "$VP" --help
+"$VP" --version
 "$VP" status --json
 "$VP" script import ./script.md --request-id take1
 "$VP" present 'My Script'

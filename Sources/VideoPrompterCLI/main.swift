@@ -80,6 +80,7 @@ let info = launchApp.flatMap { NSDictionary(contentsOf: $0.appendingPathComponen
 let bundleID = info?["CFBundleIdentifier"] as? String ?? ControlProtocol.bundleID
 let version = info?["CFBundleShortVersionString"] as? String ?? "dev"
 if invocation.action == "help" { print(ControlCLI.help()); exit(0) }
+if invocation.action == "version" { print("videoprompter \(version)"); exit(0) }
 if invocation.action == "mcp-manifest" { print(String(data: try! JSONSerialization.data(withJSONObject: ControlCLI.manifest(version: version), options: [.sortedKeys]), encoding: .utf8)!); exit(0) }
 var arguments = ["videoprompter"]
 if let dir = invocation.dataDirectory { arguments += ["--data-directory", URL(fileURLWithPath: dir).path] }

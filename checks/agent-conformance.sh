@@ -6,6 +6,8 @@
 #        zsh checks/agent-conformance.sh --capture-baseline   (only on an untouched main checkout)
 # AGENT_DEVELOPMENT_ROOT: folder holding Tools/agent_conformance.py (default: JuniorOS Development).
 # VIDEOPROMPTER_CONFORMANCE_CLI: a prebuilt VideoPrompterCLI to test instead of building this checkout's.
+# VIDEOPROMPTER_APP_SUITE_RESULT: ingest that app-suite result for this revision instead of running the suite.
+# Run outside any other sandbox (the harness's sandbox-exec does not nest).
 set -euo pipefail
 src="${0:A:h:h}"
 development="${AGENT_DEVELOPMENT_ROOT:-$HOME/JuniorOS/02 Projects/Development}"
@@ -34,6 +36,19 @@ args=(--cli "$(argv /bin/zsh -fc 'exec "$0" --data-directory "${VP_ENDPOINT:h}" 
   --home "$scratch" --revision "$(git -C "$src" rev-parse HEAD)$(git -C "$src" diff --quiet HEAD -- || print -- -dirty)")
 if [[ "${1:-}" == --capture-baseline ]]; then
   python3 -I "$development/Tools/agent_conformance.py" "${args[@]}" --capture-baseline
-else
-  python3 -I "$development/Tools/agent_conformance.py" "${args[@]}" --report "${1:-/private/tmp/videoprompter-conformance-report.json}"
+  exit
 fi
+# The app suite (T3): mcp/check-mcp.sh and the whole TestOffscreen-guarded XCTest suite, run by the harness.
+suite=(--run-app-suite)
+[[ -n "${VIDEOPROMPTER_APP_SUITE_RESULT:-}" ]] && suite=(--app-suite-result "$VIDEOPROMPTER_APP_SUITE_RESULT")
+status=0
+python3 -I "$development/Tools/agent_conformance.py" "${args[@]}" "${suite[@]}" --evidence-out "$scratch/evidence.json" \
+  --report "${1:-/private/tmp/videoprompter-conformance-report.json}" || status=$?
+selftest="$development/Tools/agent_conformance_selftest.py"
+if [[ -f "$selftest" ]]; then
+  python3 -I "$selftest" --evidence "$scratch/evidence.json" --fixture "$src/checks/agent-conformance.fixture.json" \
+    --baseline "$src/checks/agent-conformance.baseline.json" || status=1
+else
+  print -u2 "NOT RUN: harness self-tests ($selftest is missing)"
+fi
+exit $status

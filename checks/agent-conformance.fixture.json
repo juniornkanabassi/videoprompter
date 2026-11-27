@@ -9,7 +9,8 @@
   "VP_ENDPOINT": "{endpoint}"
  },
  "volatile_keys": [
-  "version"
+  "version",
+  "socket"
  ],
  "timeout_s": 20,
  "session_timeout_s": 90,
@@ -399,7 +400,8 @@
   "calls": [
    {
     "name": "status",
-    "arguments": {}
+    "arguments": {},
+    "outcome": "success"
    },
    {
     "name": "script_create",
@@ -407,19 +409,22 @@
      "title": "-x y $(id) ;",
      "text": "# Fixture"
     },
-    "backend_receives": "-x y $(id) ;"
+    "backend_receives": "-x y $(id) ;",
+    "outcome": "success"
    },
    {
     "name": "script_open",
     "arguments": {
      "script": "nope"
-    }
+    },
+    "outcome": "error"
    },
    {
     "name": "settings_set",
     "arguments": {
      "speed": 150
-    }
+    },
+    "outcome": "success"
    }
   ],
   "hints": {
@@ -450,5 +455,32 @@
    }
   }
  },
- "public_cache": []
+ "public_cache": [],
+ "app_suite": {
+  "commands": [
+   {
+    "name": "mcp-check",
+    "argv": [
+     "zsh",
+     "mcp/check-mcp.sh"
+    ],
+    "cwd": "..",
+    "timeout_s": 120
+   },
+   {
+    "name": "test",
+    "argv": [
+     "lockf",
+     "-k",
+     "/private/tmp/aistd-xcode.lock",
+     "zsh",
+     "test.sh"
+    ],
+    "cwd": "..",
+    "timeout_s": 3600
+   }
+  ],
+  "covers": [],
+  "extensions": {}
+ }
 }
