@@ -1,0 +1,454 @@
+{
+ "app": "videoprompter",
+ "version": "3.1.0",
+ "pass_env": [
+  "PATH",
+  "VIDEOPROMPTER_CLI"
+ ],
+ "env": {
+  "VP_ENDPOINT": "{endpoint}"
+ },
+ "volatile_keys": [
+  "version"
+ ],
+ "timeout_s": 20,
+ "session_timeout_s": 90,
+ "fake": {
+  "kind": "unix",
+  "socket": "control.sock",
+  "key": "action",
+  "routes": {
+   "status": {
+    "body": {
+     "ok": true,
+     "result": {
+      "running": true,
+      "version": "fixture",
+      "state": "stopped",
+      "mode": "manual",
+      "speed": 120,
+      "zoom": 100,
+      "camera": {
+       "view": "off"
+      },
+      "recording": {
+       "active": false
+      },
+      "selected": {
+       "id": "s-1",
+       "title": "Fixture script"
+      }
+     }
+    }
+   },
+   "script_list": {
+    "body": {
+     "ok": true,
+     "result": {
+      "scripts": [
+       {
+        "id": "s-1",
+        "title": "Fixture script"
+       },
+       {
+        "id": "s-2",
+        "title": "Second fixture"
+       }
+      ]
+     }
+    }
+   },
+   "script_read": {
+    "body": {
+     "ok": true,
+     "result": {
+      "id": "s-1",
+      "title": "Fixture script",
+      "markdown": "# Fixture\n\nHello there.",
+      "folder": null,
+      "tags": []
+     }
+    }
+   },
+   "script_create": {
+    "body": {
+     "ok": true,
+     "result": {
+      "id": "s-3",
+      "title": "fixture",
+      "repeated": false
+     }
+    }
+   },
+   "script_open": {
+    "body": {
+     "ok": false,
+     "error": {
+      "code": "not_found",
+      "message": "No script with that id or exact title. Use script list."
+     }
+    }
+   },
+   "settings_get": {
+    "body": {
+     "ok": true,
+     "result": {
+      "speed": 120,
+      "textSize": 48,
+      "mirror": "off"
+     }
+    }
+   },
+   "settings_set": {
+    "body": {
+     "ok": true,
+     "result": {
+      "speed": 150,
+      "textSize": 48,
+      "mirror": "off"
+     }
+    }
+   }
+  },
+  "default": {
+   "body": {
+    "ok": false,
+    "error": {
+     "code": "fixture_unrouted",
+     "message": "The fixture has no reply for this action."
+    }
+   }
+  }
+ },
+ "cli": {
+  "help": "help",
+  "version": "version",
+  "manifest": "manifest",
+  "offline_failure": [
+   "offline-script-list"
+  ],
+  "probes": [
+   {
+    "name": "help",
+    "argv": [
+     "--help"
+    ],
+    "exit": 0,
+    "offline": true,
+    "compare": "exit",
+    "contains": [
+     "Exit",
+     "mcp-manifest"
+    ]
+   },
+   {
+    "name": "command-help",
+    "argv": [
+     "status",
+     "--help"
+    ],
+    "exit": 0,
+    "offline": true,
+    "compare": "exit",
+    "contains": [
+     "status"
+    ]
+   },
+   {
+    "name": "version",
+    "argv": [
+     "--version"
+    ],
+    "exit": 0,
+    "offline": true,
+    "new": true,
+    "contains": [
+     "{version}"
+    ]
+   },
+   {
+    "name": "manifest",
+    "argv": [
+     "mcp-manifest"
+    ],
+    "exit": 0,
+    "offline": true
+   },
+   {
+    "name": "no-arguments",
+    "argv": [],
+    "exit": 2,
+    "offline": true,
+    "compare": "exit"
+   },
+   {
+    "name": "unknown-command",
+    "argv": [
+     "nope",
+     "--json"
+    ],
+    "exit": 2,
+    "offline": true,
+    "json": true,
+    "expect": {
+     "ok": false,
+     "error": {
+      "code": "usage"
+     }
+    }
+   },
+   {
+    "name": "unknown-flag",
+    "argv": [
+     "status",
+     "--nope",
+     "--json"
+    ],
+    "exit": 2,
+    "offline": true,
+    "json": true,
+    "expect": {
+     "ok": false,
+     "error": {
+      "code": "usage"
+     }
+    }
+   },
+   {
+    "name": "bad-integer",
+    "argv": [
+     "seek",
+     "x",
+     "--json"
+    ],
+    "exit": 2,
+    "offline": true,
+    "json": true,
+    "expect": {
+     "ok": false,
+     "error": {
+      "code": "usage"
+     }
+    }
+   },
+   {
+    "name": "missing-required",
+    "argv": [
+     "script",
+     "read",
+     "--json"
+    ],
+    "exit": 2,
+    "offline": true,
+    "json": true
+   },
+   {
+    "name": "recording-disabled",
+    "argv": [
+     "record",
+     "start",
+     "--yes",
+     "--json"
+    ],
+    "exit": 2,
+    "offline": true,
+    "json": true
+   },
+   {
+    "name": "offline-status",
+    "argv": [
+     "status",
+     "--json"
+    ],
+    "exit": 0,
+    "offline": true,
+    "json": true,
+    "expect": {
+     "ok": true,
+     "result": {
+      "running": false
+     }
+    }
+   },
+   {
+    "name": "offline-script-list",
+    "argv": [
+     "script",
+     "list",
+     "--json"
+    ],
+    "exit": 1,
+    "offline": true,
+    "compare": "exit",
+    "json": true,
+    "expect": {
+     "ok": false,
+     "error": {
+      "code": "agent_not_running"
+     }
+    }
+   },
+   {
+    "name": "status",
+    "argv": [
+     "status",
+     "--json"
+    ],
+    "exit": 0,
+    "json": true,
+    "expect": {
+     "ok": true,
+     "result": {
+      "running": true
+     }
+    }
+   },
+   {
+    "name": "status-text",
+    "argv": [
+     "status"
+    ],
+    "exit": 0
+   },
+   {
+    "name": "script-list",
+    "argv": [
+     "script",
+     "list",
+     "--json"
+    ],
+    "exit": 0,
+    "json": true
+   },
+   {
+    "name": "script-list-text",
+    "argv": [
+     "script",
+     "list"
+    ],
+    "exit": 0,
+    "contains": [
+     "Fixture script"
+    ]
+   },
+   {
+    "name": "script-read",
+    "argv": [
+     "script",
+     "read",
+     "s-1",
+     "--json"
+    ],
+    "exit": 0,
+    "json": true
+   },
+   {
+    "name": "settings-get",
+    "argv": [
+     "settings",
+     "get",
+     "--json"
+    ],
+    "exit": 0,
+    "json": true
+   },
+   {
+    "name": "create-literal",
+    "argv": [
+     "script",
+     "create",
+     "--json",
+     "--title=-x y $(id) ;",
+     "--text",
+     "# Fixture"
+    ],
+    "exit": 0,
+    "json": true,
+    "backend_receives": "-x y $(id) ;"
+   },
+   {
+    "name": "open-missing",
+    "argv": [
+     "script",
+     "open",
+     "nope",
+     "--json"
+    ],
+    "exit": 1,
+    "json": true,
+    "expect": {
+     "ok": false,
+     "error": {
+      "code": "not_found"
+     }
+    }
+   }
+  ]
+ },
+ "mcp": {
+  "read": {
+   "name": "script_list",
+   "arguments": {}
+  },
+  "invalid": {
+   "name": "seek",
+   "arguments": {
+    "word": "x"
+   }
+  },
+  "calls": [
+   {
+    "name": "status",
+    "arguments": {}
+   },
+   {
+    "name": "script_create",
+    "arguments": {
+     "title": "-x y $(id) ;",
+     "text": "# Fixture"
+    },
+    "backend_receives": "-x y $(id) ;"
+   },
+   {
+    "name": "script_open",
+    "arguments": {
+     "script": "nope"
+    }
+   },
+   {
+    "name": "settings_set",
+    "arguments": {
+     "speed": 150
+    }
+   }
+  ],
+  "hints": {
+   "status": {
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "openWorldHint": false
+   },
+   "script_list": {
+    "readOnlyHint": true
+   },
+   "script_delete": {
+    "readOnlyHint": false,
+    "destructiveHint": true
+   },
+   "script_create": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false
+   },
+   "pause": {
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true
+   },
+   "ipad_send": {
+    "openWorldHint": true
+   }
+  }
+ },
+ "public_cache": []
+}

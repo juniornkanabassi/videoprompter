@@ -1,0 +1,5466 @@
+{
+ "captured": "2026-11-27T02:26:42Z",
+ "catalogue": [
+  {
+   "description": "Report app, presenter, camera and recording state without launching.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "name": "status"
+  },
+  {
+   "description": "List library scripts.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "name": "script_list"
+  },
+  {
+   "description": "Return a script's Markdown text, folder and tags.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "script": {
+      "description": "Script id or exact title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "script"
+    ],
+    "type": "object"
+   },
+   "name": "script_read"
+  },
+  {
+   "description": "Create a script from Markdown text and select it, once per request id.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "folder": {
+      "description": "Folder id or exact name to create the script in",
+      "type": "string"
+     },
+     "requestId": {
+      "description": "Retry key: a repeated id returns the first result instead of acting again",
+      "type": "string"
+     },
+     "text": {
+      "description": "Markdown text. On the command line, - reads standard input",
+      "type": "string"
+     },
+     "title": {
+      "description": "Title; defaults to Untitled Script",
+      "type": "string"
+     }
+    },
+    "required": [
+     "text"
+    ],
+    "type": "object"
+   },
+   "name": "script_create"
+  },
+  {
+   "description": "Import a file, keeping Markdown linked.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "path": {
+      "description": "path",
+      "type": "string"
+     },
+     "requestId": {
+      "description": "Retry key: a repeated id returns the first result instead of acting again",
+      "type": "string"
+     }
+    },
+    "required": [
+     "path"
+    ],
+    "type": "object"
+   },
+   "name": "script_import"
+  },
+  {
+   "description": "Select a script by id or exact title.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "script": {
+      "description": "script",
+      "type": "string"
+     },
+     "show": {
+      "description": "show",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "script"
+    ],
+    "type": "object"
+   },
+   "name": "script_open"
+  },
+  {
+   "description": "Rename a script.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "requestId": {
+      "description": "Retry key: a repeated id returns the first result instead of acting again",
+      "type": "string"
+     },
+     "script": {
+      "description": "Script id or exact title",
+      "type": "string"
+     },
+     "title": {
+      "description": "New title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "script",
+     "title"
+    ],
+    "type": "object"
+   },
+   "name": "script_rename"
+  },
+  {
+   "description": "Replace a script's tags; none clears them.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "requestId": {
+      "description": "Retry key: a repeated id returns the first result instead of acting again",
+      "type": "string"
+     },
+     "script": {
+      "description": "Script id or exact title",
+      "type": "string"
+     },
+     "tags": {
+      "description": "Comma separated tags, or none",
+      "type": "string"
+     }
+    },
+    "required": [
+     "script",
+     "tags"
+    ],
+    "type": "object"
+   },
+   "name": "script_tag"
+  },
+  {
+   "description": "Move a script to a folder, or to All Scripts with none.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "folder": {
+      "description": "Folder id or exact name, or none for All Scripts",
+      "type": "string"
+     },
+     "requestId": {
+      "description": "Retry key: a repeated id returns the first result instead of acting again",
+      "type": "string"
+     },
+     "script": {
+      "description": "Script id or exact title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "script",
+     "folder"
+    ],
+    "type": "object"
+   },
+   "name": "script_move"
+  },
+  {
+   "description": "Duplicate a script and select the copy, once per request id.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "requestId": {
+      "description": "Retry key: a repeated id returns the first result instead of acting again",
+      "type": "string"
+     },
+     "script": {
+      "description": "Script id or exact title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "script"
+    ],
+    "type": "object"
+   },
+   "name": "script_duplicate"
+  },
+  {
+   "description": "Save a script's Markdown to a file; never replaces one unless asked.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "path": {
+      "description": "Destination file",
+      "type": "string"
+     },
+     "replace": {
+      "description": "Replace an existing file; also requires --yes",
+      "type": "boolean"
+     },
+     "requestId": {
+      "description": "Retry key: a repeated id returns the first result instead of acting again",
+      "type": "string"
+     },
+     "script": {
+      "description": "Script id or exact title",
+      "type": "string"
+     },
+     "yes": {
+      "description": "Confirm replacing an existing file",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "script",
+     "path"
+    ],
+    "type": "object"
+   },
+   "name": "script_export"
+  },
+  {
+   "description": "Move a script to Recently Deleted, where script restore brings it back.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "requestId": {
+      "description": "Retry key: a repeated id returns the first result instead of acting again",
+      "type": "string"
+     },
+     "script": {
+      "description": "Script id or exact title",
+      "type": "string"
+     },
+     "yes": {
+      "description": "Confirms this significant action",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "script",
+     "yes"
+    ],
+    "type": "object"
+   },
+   "name": "script_delete"
+  },
+  {
+   "description": "List scripts in Recently Deleted.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "name": "script_trash"
+  },
+  {
+   "description": "Restore a script from Recently Deleted.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "requestId": {
+      "description": "Retry key: a repeated id returns the first result instead of acting again",
+      "type": "string"
+     },
+     "script": {
+      "description": "Deleted script id or exact title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "script"
+    ],
+    "type": "object"
+   },
+   "name": "script_restore"
+  },
+  {
+   "description": "List library folders.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "name": "folder_list"
+  },
+  {
+   "description": "Create a folder, once per request id.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "description": "Folder name",
+      "type": "string"
+     },
+     "requestId": {
+      "description": "Retry key: a repeated id returns the first result instead of acting again",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "type": "object"
+   },
+   "name": "folder_create"
+  },
+  {
+   "description": "Rename a folder.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "folder": {
+      "description": "Folder id or exact name",
+      "type": "string"
+     },
+     "name": {
+      "description": "New name",
+      "type": "string"
+     },
+     "requestId": {
+      "description": "Retry key: a repeated id returns the first result instead of acting again",
+      "type": "string"
+     }
+    },
+    "required": [
+     "folder",
+     "name"
+    ],
+    "type": "object"
+   },
+   "name": "folder_rename"
+  },
+  {
+   "description": "Present a script without taking focus.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "script": {
+      "description": "script",
+      "type": "string"
+     },
+     "show": {
+      "description": "show",
+      "type": "boolean"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "name": "present"
+  },
+  {
+   "description": "Close the presenter and pause following.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "name": "presenter_close"
+  },
+  {
+   "description": "Pause the presented script.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "name": "pause"
+  },
+  {
+   "description": "Resume the presented script. Automatic scroll honours Start delay (3 seconds by default); state is starting with countdown seconds until running.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "name": "resume"
+  },
+  {
+   "description": "Reset the reading position.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "name": "back_to_start"
+  },
+  {
+   "description": "Move the reading position to the next passage.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "requestId": {
+      "description": "Retry key: a repeated id returns the first result instead of acting again",
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "name": "next_passage"
+  },
+  {
+   "description": "Move the reading position to the previous passage.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "requestId": {
+      "description": "Retry key: a repeated id returns the first result instead of acting again",
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "name": "previous_passage"
+  },
+  {
+   "description": "Move the reading position to a word number, as status counts them.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "word": {
+      "description": "Word number, from 1",
+      "maximum": 10000000,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [
+     "word"
+    ],
+    "type": "object"
+   },
+   "name": "seek"
+  },
+  {
+   "description": "Set tracking mode.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "mode": {
+      "description": "mode",
+      "enum": [
+       "voice",
+       "manual"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "mode"
+    ],
+    "type": "object"
+   },
+   "name": "set_mode"
+  },
+  {
+   "description": "Set the interface zoom percentage.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "zoom": {
+      "description": "zoom",
+      "enum": [
+       100,
+       110,
+       125,
+       150,
+       175,
+       200
+      ],
+      "type": "integer"
+     }
+    },
+    "required": [
+     "zoom"
+    ],
+    "type": "object"
+   },
+   "name": "set_zoom"
+  },
+  {
+   "description": "Report every presenter setting that settings set can change.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "name": "settings_get"
+  },
+  {
+   "description": "Change presenter settings, as the Settings panel does. Give at least one.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "alignment": {
+      "description": "Text alignment",
+      "enum": [
+       "left",
+       "centre",
+       "center",
+       "right"
+      ],
+      "type": "string"
+     },
+     "backgroundColour": {
+      "description": "Background colour as #RRGGBB",
+      "type": "string"
+     },
+     "backgroundDarkness": {
+      "description": "Backdrop opacity percentage for the current view; at most 90 over the camera",
+      "maximum": 100,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "followRepeats": {
+      "description": "Voice follows you back when you repeat earlier words",
+      "enum": [
+       "on",
+       "off"
+      ],
+      "type": "string"
+     },
+     "font": {
+      "description": "Presenter font; settings get lists the choices",
+      "type": "string"
+     },
+     "highlightWord": {
+      "description": "Highlight the active word",
+      "enum": [
+       "on",
+       "off"
+      ],
+      "type": "string"
+     },
+     "language": {
+      "description": "Script language: Automatic, English, Spanish, French, German, Italian, Dutch or Portuguese",
+      "type": "string"
+     },
+     "lineSpacing": {
+      "description": "Line spacing percentage",
+      "maximum": 50,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "microphone": {
+      "description": "Voice microphone id from microphone list, or none",
+      "type": "string"
+     },
+     "microphoneVolume": {
+      "description": "Voice microphone gain percentage",
+      "maximum": 400,
+      "minimum": 25,
+      "type": "integer"
+     },
+     "mirror": {
+      "description": "Mirror left to right for teleprompter glass",
+      "enum": [
+       "on",
+       "off"
+      ],
+      "type": "string"
+     },
+     "mirrorVertical": {
+      "description": "Mirror text top to bottom",
+      "enum": [
+       "on",
+       "off"
+      ],
+      "type": "string"
+     },
+     "paragraphSpacing": {
+      "description": "Paragraph spacing percentage",
+      "maximum": 100,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "readingLine": {
+      "description": "Reading line position as a percentage of the height",
+      "maximum": 85,
+      "minimum": 10,
+      "type": "integer"
+     },
+     "readingLineVisibility": {
+      "description": "Reading band opacity percentage; 0 hides it",
+      "maximum": 100,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "rotation": {
+      "description": "Text rotation in degrees",
+      "enum": [
+       0,
+       180
+      ],
+      "type": "integer"
+     },
+     "speechEngine": {
+      "description": "Mac Voice recogniser (Parakeet pair with automatic Apple backup)",
+      "enum": [
+       "parakeet",
+       "apple"
+      ],
+      "type": "string"
+     },
+     "speed": {
+      "description": "Manual speed in words per minute",
+      "maximum": 300,
+      "minimum": 20,
+      "type": "integer"
+     },
+     "stageDirections": {
+      "description": "Show bracketed stage directions",
+      "enum": [
+       "on",
+       "off"
+      ],
+      "type": "string"
+     },
+     "textColour": {
+      "description": "Text colour as #RRGGBB",
+      "type": "string"
+     },
+     "textSize": {
+      "description": "Presenter text size in points",
+      "maximum": 120,
+      "minimum": 18,
+      "type": "integer"
+     },
+     "textVisibility": {
+      "description": "Text opacity percentage",
+      "maximum": 100,
+      "minimum": 20,
+      "type": "integer"
+     },
+     "textWidth": {
+      "description": "Script column width as a percentage of the presenter",
+      "maximum": 100,
+      "minimum": 30,
+      "type": "integer"
+     },
+     "weight": {
+      "description": "Text weight",
+      "enum": [
+       "regular",
+       "bold"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "name": "settings_set"
+  },
+  {
+   "description": "List saved settings.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "name": "preset_list"
+  },
+  {
+   "description": "Apply saved settings by id or exact name.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "preset": {
+      "description": "Saved settings id or exact name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "preset"
+    ],
+    "type": "object"
+   },
+   "name": "preset_apply"
+  },
+  {
+   "description": "Save the current settings under a name, once per request id.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "description": "Name for these settings",
+      "type": "string"
+     },
+     "requestId": {
+      "description": "Retry key: a repeated id returns the first result instead of acting again",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "type": "object"
+   },
+   "name": "preset_save"
+  },
+  {
+   "description": "List cameras with the view, mirroring, rotation and framing guides.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "name": "camera_list"
+  },
+  {
+   "description": "Choose the camera by id or exact name.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "camera": {
+      "description": "Camera id or exact name from camera list",
+      "type": "string"
+     }
+    },
+    "required": [
+     "camera"
+    ],
+    "type": "object"
+   },
+   "name": "camera_select"
+  },
+  {
+   "description": "Show or hide the camera behind the script, mirror or rotate it. Give at least one.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "mirror": {
+      "description": "Mirror the camera picture",
+      "enum": [
+       "on",
+       "off"
+      ],
+      "type": "string"
+     },
+     "requestId": {
+      "description": "Retry key: a repeated id returns the first result instead of acting again",
+      "type": "string"
+     },
+     "rotation": {
+      "description": "Camera rotation in degrees, or auto",
+      "enum": [
+       "0",
+       "90",
+       "180",
+       "270",
+       "auto"
+      ],
+      "type": "string"
+     },
+     "view": {
+      "description": "off: script only; on: script over the camera; only: camera alone",
+      "enum": [
+       "off",
+       "on",
+       "only"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "name": "camera_set"
+  },
+  {
+   "description": "Set framing guides for the selected camera. Give at least one.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "centreCross": {
+      "description": "Centre cross",
+      "enum": [
+       "on",
+       "off"
+      ],
+      "type": "string"
+     },
+     "centreTarget": {
+      "description": "Centre target",
+      "enum": [
+       "on",
+       "off"
+      ],
+      "type": "string"
+     },
+     "colour": {
+      "description": "Guide colour as #RRGGBB",
+      "type": "string"
+     },
+     "falseColour": {
+      "description": "Colour the picture by brightness band",
+      "enum": [
+       "on",
+       "off"
+      ],
+      "type": "string"
+     },
+     "marker": {
+      "description": "Frame marker shape such as 9:16, 16:9, 4:5, 1:1, 4:3 or any W:H, or off",
+      "type": "string"
+     },
+     "requestId": {
+      "description": "Retry key: a repeated id returns the first result instead of acting again",
+      "type": "string"
+     },
+     "shade": {
+      "description": "Darkening outside the frame marker, as a percentage",
+      "maximum": 100,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "thirds": {
+      "description": "Rule of thirds",
+      "enum": [
+       "on",
+       "off"
+      ],
+      "type": "string"
+     },
+     "visibility": {
+      "description": "Guide opacity percentage; 0 hides them",
+      "maximum": 100,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "zebraLevel": {
+      "description": "Zebra level in IRE",
+      "maximum": 100,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "zebraRange": {
+      "description": "Zebra range \u00b1 IRE around the level; 0 means level and above",
+      "maximum": 10,
+      "minimum": 0,
+      "type": "integer"
+     },
+     "zebras": {
+      "description": "Zebra stripes over parts of the picture that are too bright",
+      "enum": [
+       "on",
+       "off"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "name": "camera_guides"
+  },
+  {
+   "description": "List microphones for Voice and for recording.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {},
+    "required": [],
+    "type": "object"
+   },
+   "name": "microphone_list"
+  },
+  {
+   "description": "Start recording the shown camera and microphone; returns a recording id and needs --yes.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "requestId": {
+      "description": "Retry key: a repeated id returns the first result instead of acting again",
+      "type": "string"
+     },
+     "yes": {
+      "description": "Confirms this significant action",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "yes"
+    ],
+    "type": "object"
+   },
+   "name": "record_start"
+  },
+  {
+   "description": "Stop recording with its recording id or --force, and report the saved file.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "force": {
+      "description": "Stop any active recording",
+      "type": "boolean"
+     },
+     "recording": {
+      "description": "Recording id returned by record start",
+      "type": "string"
+     },
+     "requestId": {
+      "description": "Retry key: a repeated id returns the first result instead of acting again",
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "name": "record_stop"
+  },
+  {
+   "description": "Set recording quality, microphone and audio format while not recording. Give at least one.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "floatAudio": {
+      "description": "32-bit float audio",
+      "enum": [
+       "on",
+       "off"
+      ],
+      "type": "string"
+     },
+     "microphone": {
+      "description": "Recording microphone id from microphone list, or default",
+      "type": "string"
+     },
+     "quality": {
+      "description": "standard: H.264; high: HEVC; edit: ProRes 422",
+      "enum": [
+       "standard",
+       "high",
+       "edit"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "name": "record_set"
+  },
+  {
+   "description": "Send and open a Mac library script on the iPad.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "script": {
+      "description": "Script id or exact title",
+      "type": "string"
+     }
+    },
+    "required": [
+     "script"
+    ],
+    "type": "object"
+   },
+   "name": "ipad_send"
+  },
+  {
+   "description": "Change the iPad's reading appearance.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "flip": {
+      "description": "flip",
+      "enum": [
+       "on",
+       "off"
+      ],
+      "type": "string"
+     },
+     "mirror": {
+      "description": "mirror",
+      "enum": [
+       "on",
+       "off"
+      ],
+      "type": "string"
+     },
+     "size": {
+      "description": "size",
+      "maximum": 120,
+      "minimum": 18,
+      "type": "number"
+     },
+     "width": {
+      "description": "width",
+      "maximum": 1,
+      "minimum": 0.3,
+      "type": "number"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "name": "ipad_look"
+  },
+  {
+   "description": "Apply an iPad preset.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "name": {
+      "description": "name",
+      "type": "string"
+     }
+    },
+    "required": [
+     "name"
+    ],
+    "type": "object"
+   },
+   "name": "ipad_preset"
+  },
+  {
+   "description": "Choose voice following source.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "source": {
+      "description": "source",
+      "enum": [
+       "mac",
+       "ipad",
+       "off"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "source"
+    ],
+    "type": "object"
+   },
+   "name": "ipad_voice"
+  },
+  {
+   "description": "Choose the iPad picture mode and quality.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "mode": {
+      "description": "mode",
+      "enum": [
+       "off",
+       "behind",
+       "monitor"
+      ],
+      "type": "string"
+     },
+     "priority": {
+      "description": "priority",
+      "enum": [
+       "realtime",
+       "sharp"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "mode"
+    ],
+    "type": "object"
+   },
+   "name": "ipad_picture"
+  },
+  {
+   "description": "Set clean screen on the iPad.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "value": {
+      "description": "value",
+      "enum": [
+       "on",
+       "off"
+      ],
+      "type": "string"
+     }
+    },
+    "required": [
+     "value"
+    ],
+    "type": "object"
+   },
+   "name": "ipad_clean"
+  },
+  {
+   "description": "Drive Video Prompter on an iPad linked by USB-C or paired Wi-Fi, then report its scripts and presenter. With no options it only reports.",
+   "inputSchema": {
+    "additionalProperties": false,
+    "properties": {
+     "close": {
+      "description": "Close the iPad's presenter",
+      "type": "boolean"
+     },
+     "mode": {
+      "description": "Tracking mode",
+      "enum": [
+       "voice",
+       "manual"
+      ],
+      "type": "string"
+     },
+     "move": {
+      "description": "Back to the start, or to the next or previous passage",
+      "enum": [
+       "start",
+       "next",
+       "previous"
+      ],
+      "type": "string"
+     },
+     "present": {
+      "description": "Open this script on the iPad, by id or exact title from the iPad's own list",
+      "type": "string"
+     },
+     "run": {
+      "description": "Start or pause reading",
+      "enum": [
+       "on",
+       "off"
+      ],
+      "type": "string"
+     },
+     "speed": {
+      "description": "Manual speed in words per minute",
+      "maximum": 300,
+      "minimum": 20,
+      "type": "integer"
+     },
+     "word": {
+      "description": "Move the reading position to this word number",
+      "maximum": 10000000,
+      "minimum": 1,
+      "type": "integer"
+     }
+    },
+    "required": [],
+    "type": "object"
+   },
+   "name": "ipad"
+  }
+ ],
+ "cli": {
+  "bad-integer": {
+   "exit": 2,
+   "stdout": {
+    "error": {
+     "code": "usage",
+     "message": "Invalid --word. Valid values: a whole number from 1 to 10000000"
+    },
+    "ok": false
+   }
+  },
+  "command-help": {
+   "exit": 0,
+   "stdout": "Usage: videoprompter <command> [options]\nOptions: --json --show (script open/present only) --data-directory <dir> --help\nFlags can be written --text-size or --textSize, with a space or =. Use --text - for stdin; --text=- is a literal dash. Text, including stdin, must fit in a 64 KB JSON request; use script import for larger files.\nExit: 0 success, 1 action/connection error, 2 usage error.\n\nstatus: Report app, presenter, camera and recording state without launching.\n  videoprompter status --json\n\n\nscript list: List library scripts.\n  videoprompter script list\n\n\nscript read: Return a script's Markdown text, folder and tags.\n  videoprompter script read 'My Script'\n  --script <value> required or positional. Script id or exact title\n\nscript create: Create a script from Markdown text and select it, once per request id.\n  videoprompter script create --title Intro --text '# Intro' --request-id intro1\n  --text <value> required. Markdown text. On the command line, - reads standard input\n  --title <value> optional. Title; defaults to Untitled Script\n  --folder <value> optional. Folder id or exact name to create the script in\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\nscript import: Import a file, keeping Markdown linked.\n  videoprompter script import ./script.md --request-id take1\n  --path <value> required or positional\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\nscript open: Select a script by id or exact title.\n  videoprompter script open 'My Script'\n  --script <value> required or positional\n  --show optional\n\nscript rename: Rename a script.\n  videoprompter script rename 'My Script' --title 'Launch video'\n  --script <value> required or positional. Script id or exact title\n  --title <value> required. New title\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\nscript tag: Replace a script's tags; none clears them.\n  videoprompter script tag 'My Script' --tags 'launch, draft'\n  --script <value> required or positional. Script id or exact title\n  --tags <value> required. Comma separated tags, or none\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\nscript move: Move a script to a folder, or to All Scripts with none.\n  videoprompter script move 'My Script' --folder Drafts\n  --script <value> required or positional. Script id or exact title\n  --folder <value> required. Folder id or exact name, or none for All Scripts\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\nscript duplicate: Duplicate a script and select the copy, once per request id.\n  videoprompter script duplicate 'My Script' --request-id copy1\n  --script <value> required or positional. Script id or exact title\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\nscript export: Save a script's Markdown to a file; never replaces one unless asked.\n  videoprompter script export 'My Script' --path ./my-script.md\n  --script <value> required or positional. Script id or exact title\n  --path <value> required. Destination file\n  --replace optional. Replace an existing file; also requires --yes\n  --yes optional. Confirm replacing an existing file\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\nscript delete: Move a script to Recently Deleted, where script restore brings it back.\n  videoprompter script delete 'My Script' --yes\n  --script <value> required or positional. Script id or exact title\n  --yes required. Confirms this significant action\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\nscript trash: List scripts in Recently Deleted.\n  videoprompter script trash\n\n\nscript restore: Restore a script from Recently Deleted.\n  videoprompter script restore 'My Script'\n  --script <value> required or positional. Deleted script id or exact title\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\nfolder list: List library folders.\n  videoprompter folder list\n\n\nfolder create: Create a folder, once per request id.\n  videoprompter folder create Drafts --request-id drafts1\n  --name <value> required or positional. Folder name\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\nfolder rename: Rename a folder.\n  videoprompter folder rename Drafts --name 'In progress'\n  --folder <value> required or positional. Folder id or exact name\n  --name <value> required. New name\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\npresent: Present a script without taking focus.\n  videoprompter present 'My Script'\n  --script <value> optional or positional\n  --show optional\n\npresenter close: Close the presenter and pause following.\n  videoprompter presenter close\n\n\npause: Pause the presented script.\n  videoprompter pause\n\n\nresume: Resume the presented script. Automatic scroll honours Start delay (3 seconds by default); state is starting with countdown seconds until running.\n  videoprompter resume\n\n\nback-to-start: Reset the reading position.\n  videoprompter back-to-start\n\n\nnext-passage: Move the reading position to the next passage.\n  videoprompter next-passage\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\nprevious-passage: Move the reading position to the previous passage.\n  videoprompter previous-passage\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\nseek: Move the reading position to a word number, as status counts them.\n  videoprompter seek 120\n  --word <value> required or positional; a whole number from 1 to 10000000. Word number, from 1\n\nset-mode: Set tracking mode.\n  videoprompter set-mode manual\n  --mode <value> required or positional; voice|manual\n\nset-zoom: Set the interface zoom percentage.\n  videoprompter set-zoom 150\n  --zoom <value> required or positional; 100|110|125|150|175|200\n\nsettings get: Report every presenter setting that settings set can change.\n  videoprompter settings get\n\n\nsettings set: Change presenter settings, as the Settings panel does. Give at least one.\n  videoprompter settings set --speed 150 --text-size 60 --mirror on\n  --speed <value> optional; a whole number from 20 to 300. Manual speed in words per minute\n  --text-size <value> optional; a whole number from 18 to 120. Presenter text size in points\n  --font <value> optional. Presenter font; settings get lists the choices\n  --weight <value> optional; regular|bold. Text weight\n  --alignment <value> optional; left|centre|center|right. Text alignment\n  --mirror <value> optional; on|off. Mirror left to right for teleprompter glass\n  --mirror-vertical <value> optional; on|off. Mirror text top to bottom\n  --rotation <value> optional; 0|180. Text rotation in degrees\n  --text-width <value> optional; a whole number from 30 to 100. Script column width as a percentage of the presenter\n  --text-visibility <value> optional; a whole number from 20 to 100. Text opacity percentage\n  --background-darkness <value> optional; a whole number from 0 to 100. Backdrop opacity percentage for the current view; at most 90 over the camera\n  --reading-line <value> optional; a whole number from 10 to 85. Reading line position as a percentage of the height\n  --reading-line-visibility <value> optional; a whole number from 0 to 100. Reading band opacity percentage; 0 hides it\n  --line-spacing <value> optional; a whole number from 0 to 50. Line spacing percentage\n  --paragraph-spacing <value> optional; a whole number from 0 to 100. Paragraph spacing percentage\n  --text-colour <value> optional. Text colour as #RRGGBB\n  --background-colour <value> optional. Background colour as #RRGGBB\n  --stage-directions <value> optional; on|off. Show bracketed stage directions\n  --highlight-word <value> optional; on|off. Highlight the active word\n  --follow-repeats <value> optional; on|off. Voice follows you back when you repeat earlier words\n  --speech-engine <value> optional; parakeet|apple. Mac Voice recogniser (Parakeet pair with automatic Apple backup)\n  --language <value> optional. Script language: Automatic, English, Spanish, French, German, Italian, Dutch or Portuguese\n  --microphone <value> optional. Voice microphone id from microphone list, or none\n  --microphone-volume <value> optional; a whole number from 25 to 400. Voice microphone gain percentage\n\npreset list: List saved settings.\n  videoprompter preset list\n\n\npreset apply: Apply saved settings by id or exact name.\n  videoprompter preset apply Studio\n  --preset <value> required or positional. Saved settings id or exact name\n\npreset save: Save the current settings under a name, once per request id.\n  videoprompter preset save Studio --request-id studio1\n  --name <value> required or positional. Name for these settings\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\ncamera list: List cameras with the view, mirroring, rotation and framing guides.\n  videoprompter camera list\n\n\ncamera select: Choose the camera by id or exact name.\n  videoprompter camera select 'FaceTime HD Camera'\n  --camera <value> required or positional. Camera id or exact name from camera list\n\ncamera set: Show or hide the camera behind the script, mirror or rotate it. Give at least one.\n  videoprompter camera set on --rotation auto\n  --view <value> optional or positional; off|on|only. off: script only; on: script over the camera; only: camera alone\n  --mirror <value> optional; on|off. Mirror the camera picture\n  --rotation <value> optional; 0|90|180|270|auto. Camera rotation in degrees, or auto\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\ncamera guides: Set framing guides for the selected camera. Give at least one.\n  videoprompter camera guides --thirds on --marker 9:16\n  --thirds <value> optional; on|off. Rule of thirds\n  --centre-cross <value> optional; on|off. Centre cross\n  --centre-target <value> optional; on|off. Centre target\n  --marker <value> optional. Frame marker shape such as 9:16, 16:9, 4:5, 1:1, 4:3 or any W:H, or off\n  --colour <value> optional. Guide colour as #RRGGBB\n  --visibility <value> optional; a whole number from 0 to 100. Guide opacity percentage; 0 hides them\n  --shade <value> optional; a whole number from 0 to 100. Darkening outside the frame marker, as a percentage\n  --zebras <value> optional; on|off. Zebra stripes over parts of the picture that are too bright\n  --zebra-level <value> optional; a whole number from 0 to 100. Zebra level in IRE\n  --zebra-range <value> optional; a whole number from 0 to 10. Zebra range \u00b1 IRE around the level; 0 means level and above\n  --false-colour <value> optional; on|off. Colour the picture by brightness band\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\nmicrophone list: List microphones for Voice and for recording.\n  videoprompter microphone list\n\n\nrecord start: Start recording the shown camera and microphone; returns a recording id and needs --yes.\n  videoprompter record start --yes --request-id take1\n  --yes required. Confirms this significant action\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\nrecord stop: Stop recording with its recording id or --force, and report the saved file.\n  videoprompter record stop --recording <id>\n  --recording <value> optional. Recording id returned by record start\n  --force optional. Stop any active recording\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\nrecord set: Set recording quality, microphone and audio format while not recording. Give at least one.\n  videoprompter record set --quality high --float-audio off\n  --quality <value> optional; standard|high|edit. standard: H.264; high: HEVC; edit: ProRes 422\n  --microphone <value> optional. Recording microphone id from microphone list, or default\n  --float-audio <value> optional; on|off. 32-bit float audio\n\nipad send: Send and open a Mac library script on the iPad.\n  videoprompter ipad send Intro\n  --script <value> required or positional. Script id or exact title\n\nipad look: Change the iPad's reading appearance.\n  videoprompter ipad look --mirror on --size 60\n  --mirror <value> optional; on|off\n  --flip <value> optional; on|off\n  --size <value> optional; a number from 18 to 120\n  --width <value> optional; a number from 0.3 to 1\n\nipad preset: Apply an iPad preset.\n  videoprompter ipad preset Studio\n  --name <value> required or positional\n\nipad voice: Choose voice following source.\n  videoprompter ipad voice ipad\n  --source <value> required or positional; mac|ipad|off\n\nipad picture: Choose the iPad picture mode and quality.\n  videoprompter ipad picture behind --priority realtime\n  --mode <value> required or positional; off|behind|monitor\n  --priority <value> optional; realtime|sharp\n\nipad clean: Set clean screen on the iPad.\n  videoprompter ipad clean on\n  --value <value> required or positional; on|off\n\nipad: Drive Video Prompter on an iPad linked by USB-C or paired Wi-Fi, then report its scripts and presenter. With no options it only reports.\n  videoprompter ipad --present 'My Script' --mode manual --speed 150 --run on\n  --present <value> optional. Open this script on the iPad, by id or exact title from the iPad's own list\n  --mode <value> optional; voice|manual. Tracking mode\n  --speed <value> optional; a whole number from 20 to 300. Manual speed in words per minute\n  --move <value> optional; start|next|previous. Back to the start, or to the next or previous passage\n  --word <value> optional; a whole number from 1 to 10000000. Move the reading position to this word number\n  --run <value> optional; on|off. Start or pause reading\n  --close optional. Close the iPad's presenter\nmcp-manifest: print MCP tools JSON from this command table.\n  videoprompter mcp-manifest"
+  },
+  "create-literal": {
+   "exit": 0,
+   "stdout": {
+    "ok": true,
+    "result": {
+     "id": "s-3",
+     "repeated": false,
+     "title": "fixture"
+    }
+   }
+  },
+  "help": {
+   "exit": 0,
+   "stdout": "Usage: videoprompter <command> [options]\nOptions: --json --show (script open/present only) --data-directory <dir> --help\nFlags can be written --text-size or --textSize, with a space or =. Use --text - for stdin; --text=- is a literal dash. Text, including stdin, must fit in a 64 KB JSON request; use script import for larger files.\nExit: 0 success, 1 action/connection error, 2 usage error.\n\nstatus: Report app, presenter, camera and recording state without launching.\n  videoprompter status --json\n\n\nscript list: List library scripts.\n  videoprompter script list\n\n\nscript read: Return a script's Markdown text, folder and tags.\n  videoprompter script read 'My Script'\n  --script <value> required or positional. Script id or exact title\n\nscript create: Create a script from Markdown text and select it, once per request id.\n  videoprompter script create --title Intro --text '# Intro' --request-id intro1\n  --text <value> required. Markdown text. On the command line, - reads standard input\n  --title <value> optional. Title; defaults to Untitled Script\n  --folder <value> optional. Folder id or exact name to create the script in\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\nscript import: Import a file, keeping Markdown linked.\n  videoprompter script import ./script.md --request-id take1\n  --path <value> required or positional\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\nscript open: Select a script by id or exact title.\n  videoprompter script open 'My Script'\n  --script <value> required or positional\n  --show optional\n\nscript rename: Rename a script.\n  videoprompter script rename 'My Script' --title 'Launch video'\n  --script <value> required or positional. Script id or exact title\n  --title <value> required. New title\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\nscript tag: Replace a script's tags; none clears them.\n  videoprompter script tag 'My Script' --tags 'launch, draft'\n  --script <value> required or positional. Script id or exact title\n  --tags <value> required. Comma separated tags, or none\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\nscript move: Move a script to a folder, or to All Scripts with none.\n  videoprompter script move 'My Script' --folder Drafts\n  --script <value> required or positional. Script id or exact title\n  --folder <value> required. Folder id or exact name, or none for All Scripts\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\nscript duplicate: Duplicate a script and select the copy, once per request id.\n  videoprompter script duplicate 'My Script' --request-id copy1\n  --script <value> required or positional. Script id or exact title\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\nscript export: Save a script's Markdown to a file; never replaces one unless asked.\n  videoprompter script export 'My Script' --path ./my-script.md\n  --script <value> required or positional. Script id or exact title\n  --path <value> required. Destination file\n  --replace optional. Replace an existing file; also requires --yes\n  --yes optional. Confirm replacing an existing file\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\nscript delete: Move a script to Recently Deleted, where script restore brings it back.\n  videoprompter script delete 'My Script' --yes\n  --script <value> required or positional. Script id or exact title\n  --yes required. Confirms this significant action\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\nscript trash: List scripts in Recently Deleted.\n  videoprompter script trash\n\n\nscript restore: Restore a script from Recently Deleted.\n  videoprompter script restore 'My Script'\n  --script <value> required or positional. Deleted script id or exact title\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\nfolder list: List library folders.\n  videoprompter folder list\n\n\nfolder create: Create a folder, once per request id.\n  videoprompter folder create Drafts --request-id drafts1\n  --name <value> required or positional. Folder name\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\nfolder rename: Rename a folder.\n  videoprompter folder rename Drafts --name 'In progress'\n  --folder <value> required or positional. Folder id or exact name\n  --name <value> required. New name\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\npresent: Present a script without taking focus.\n  videoprompter present 'My Script'\n  --script <value> optional or positional\n  --show optional\n\npresenter close: Close the presenter and pause following.\n  videoprompter presenter close\n\n\npause: Pause the presented script.\n  videoprompter pause\n\n\nresume: Resume the presented script. Automatic scroll honours Start delay (3 seconds by default); state is starting with countdown seconds until running.\n  videoprompter resume\n\n\nback-to-start: Reset the reading position.\n  videoprompter back-to-start\n\n\nnext-passage: Move the reading position to the next passage.\n  videoprompter next-passage\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\nprevious-passage: Move the reading position to the previous passage.\n  videoprompter previous-passage\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\nseek: Move the reading position to a word number, as status counts them.\n  videoprompter seek 120\n  --word <value> required or positional; a whole number from 1 to 10000000. Word number, from 1\n\nset-mode: Set tracking mode.\n  videoprompter set-mode manual\n  --mode <value> required or positional; voice|manual\n\nset-zoom: Set the interface zoom percentage.\n  videoprompter set-zoom 150\n  --zoom <value> required or positional; 100|110|125|150|175|200\n\nsettings get: Report every presenter setting that settings set can change.\n  videoprompter settings get\n\n\nsettings set: Change presenter settings, as the Settings panel does. Give at least one.\n  videoprompter settings set --speed 150 --text-size 60 --mirror on\n  --speed <value> optional; a whole number from 20 to 300. Manual speed in words per minute\n  --text-size <value> optional; a whole number from 18 to 120. Presenter text size in points\n  --font <value> optional. Presenter font; settings get lists the choices\n  --weight <value> optional; regular|bold. Text weight\n  --alignment <value> optional; left|centre|center|right. Text alignment\n  --mirror <value> optional; on|off. Mirror left to right for teleprompter glass\n  --mirror-vertical <value> optional; on|off. Mirror text top to bottom\n  --rotation <value> optional; 0|180. Text rotation in degrees\n  --text-width <value> optional; a whole number from 30 to 100. Script column width as a percentage of the presenter\n  --text-visibility <value> optional; a whole number from 20 to 100. Text opacity percentage\n  --background-darkness <value> optional; a whole number from 0 to 100. Backdrop opacity percentage for the current view; at most 90 over the camera\n  --reading-line <value> optional; a whole number from 10 to 85. Reading line position as a percentage of the height\n  --reading-line-visibility <value> optional; a whole number from 0 to 100. Reading band opacity percentage; 0 hides it\n  --line-spacing <value> optional; a whole number from 0 to 50. Line spacing percentage\n  --paragraph-spacing <value> optional; a whole number from 0 to 100. Paragraph spacing percentage\n  --text-colour <value> optional. Text colour as #RRGGBB\n  --background-colour <value> optional. Background colour as #RRGGBB\n  --stage-directions <value> optional; on|off. Show bracketed stage directions\n  --highlight-word <value> optional; on|off. Highlight the active word\n  --follow-repeats <value> optional; on|off. Voice follows you back when you repeat earlier words\n  --speech-engine <value> optional; parakeet|apple. Mac Voice recogniser (Parakeet pair with automatic Apple backup)\n  --language <value> optional. Script language: Automatic, English, Spanish, French, German, Italian, Dutch or Portuguese\n  --microphone <value> optional. Voice microphone id from microphone list, or none\n  --microphone-volume <value> optional; a whole number from 25 to 400. Voice microphone gain percentage\n\npreset list: List saved settings.\n  videoprompter preset list\n\n\npreset apply: Apply saved settings by id or exact name.\n  videoprompter preset apply Studio\n  --preset <value> required or positional. Saved settings id or exact name\n\npreset save: Save the current settings under a name, once per request id.\n  videoprompter preset save Studio --request-id studio1\n  --name <value> required or positional. Name for these settings\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\ncamera list: List cameras with the view, mirroring, rotation and framing guides.\n  videoprompter camera list\n\n\ncamera select: Choose the camera by id or exact name.\n  videoprompter camera select 'FaceTime HD Camera'\n  --camera <value> required or positional. Camera id or exact name from camera list\n\ncamera set: Show or hide the camera behind the script, mirror or rotate it. Give at least one.\n  videoprompter camera set on --rotation auto\n  --view <value> optional or positional; off|on|only. off: script only; on: script over the camera; only: camera alone\n  --mirror <value> optional; on|off. Mirror the camera picture\n  --rotation <value> optional; 0|90|180|270|auto. Camera rotation in degrees, or auto\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\ncamera guides: Set framing guides for the selected camera. Give at least one.\n  videoprompter camera guides --thirds on --marker 9:16\n  --thirds <value> optional; on|off. Rule of thirds\n  --centre-cross <value> optional; on|off. Centre cross\n  --centre-target <value> optional; on|off. Centre target\n  --marker <value> optional. Frame marker shape such as 9:16, 16:9, 4:5, 1:1, 4:3 or any W:H, or off\n  --colour <value> optional. Guide colour as #RRGGBB\n  --visibility <value> optional; a whole number from 0 to 100. Guide opacity percentage; 0 hides them\n  --shade <value> optional; a whole number from 0 to 100. Darkening outside the frame marker, as a percentage\n  --zebras <value> optional; on|off. Zebra stripes over parts of the picture that are too bright\n  --zebra-level <value> optional; a whole number from 0 to 100. Zebra level in IRE\n  --zebra-range <value> optional; a whole number from 0 to 10. Zebra range \u00b1 IRE around the level; 0 means level and above\n  --false-colour <value> optional; on|off. Colour the picture by brightness band\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\nmicrophone list: List microphones for Voice and for recording.\n  videoprompter microphone list\n\n\nrecord start: Start recording the shown camera and microphone; returns a recording id and needs --yes.\n  videoprompter record start --yes --request-id take1\n  --yes required. Confirms this significant action\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\nrecord stop: Stop recording with its recording id or --force, and report the saved file.\n  videoprompter record stop --recording <id>\n  --recording <value> optional. Recording id returned by record start\n  --force optional. Stop any active recording\n  --request-id <value> optional. Retry key: a repeated id returns the first result instead of acting again\n\nrecord set: Set recording quality, microphone and audio format while not recording. Give at least one.\n  videoprompter record set --quality high --float-audio off\n  --quality <value> optional; standard|high|edit. standard: H.264; high: HEVC; edit: ProRes 422\n  --microphone <value> optional. Recording microphone id from microphone list, or default\n  --float-audio <value> optional; on|off. 32-bit float audio\n\nipad send: Send and open a Mac library script on the iPad.\n  videoprompter ipad send Intro\n  --script <value> required or positional. Script id or exact title\n\nipad look: Change the iPad's reading appearance.\n  videoprompter ipad look --mirror on --size 60\n  --mirror <value> optional; on|off\n  --flip <value> optional; on|off\n  --size <value> optional; a number from 18 to 120\n  --width <value> optional; a number from 0.3 to 1\n\nipad preset: Apply an iPad preset.\n  videoprompter ipad preset Studio\n  --name <value> required or positional\n\nipad voice: Choose voice following source.\n  videoprompter ipad voice ipad\n  --source <value> required or positional; mac|ipad|off\n\nipad picture: Choose the iPad picture mode and quality.\n  videoprompter ipad picture behind --priority realtime\n  --mode <value> required or positional; off|behind|monitor\n  --priority <value> optional; realtime|sharp\n\nipad clean: Set clean screen on the iPad.\n  videoprompter ipad clean on\n  --value <value> required or positional; on|off\n\nipad: Drive Video Prompter on an iPad linked by USB-C or paired Wi-Fi, then report its scripts and presenter. With no options it only reports.\n  videoprompter ipad --present 'My Script' --mode manual --speed 150 --run on\n  --present <value> optional. Open this script on the iPad, by id or exact title from the iPad's own list\n  --mode <value> optional; voice|manual. Tracking mode\n  --speed <value> optional; a whole number from 20 to 300. Manual speed in words per minute\n  --move <value> optional; start|next|previous. Back to the start, or to the next or previous passage\n  --word <value> optional; a whole number from 1 to 10000000. Move the reading position to this word number\n  --run <value> optional; on|off. Start or pause reading\n  --close optional. Close the iPad's presenter\nmcp-manifest: print MCP tools JSON from this command table.\n  videoprompter mcp-manifest"
+  },
+  "manifest": {
+   "exit": 0,
+   "stdout": {
+    "serverInfo": {
+     "name": "videoprompter",
+     "version": "<version>"
+    },
+    "tools": [
+     {
+      "command": [
+       "status"
+      ],
+      "description": "Report app, presenter, camera and recording state without launching.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {},
+       "required": [],
+       "type": "object"
+      },
+      "name": "status"
+     },
+     {
+      "command": [
+       "script",
+       "list"
+      ],
+      "description": "List library scripts.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {},
+       "required": [],
+       "type": "object"
+      },
+      "name": "script_list"
+     },
+     {
+      "command": [
+       "script",
+       "read"
+      ],
+      "description": "Return a script's Markdown text, folder and tags.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "script": {
+         "description": "Script id or exact title",
+         "type": "string"
+        }
+       },
+       "required": [
+        "script"
+       ],
+       "type": "object"
+      },
+      "name": "script_read"
+     },
+     {
+      "command": [
+       "script",
+       "create"
+      ],
+      "description": "Create a script from Markdown text and select it, once per request id.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "folder": {
+         "description": "Folder id or exact name to create the script in",
+         "type": "string"
+        },
+        "requestId": {
+         "description": "Retry key: a repeated id returns the first result instead of acting again",
+         "type": "string"
+        },
+        "text": {
+         "description": "Markdown text. On the command line, - reads standard input",
+         "type": "string"
+        },
+        "title": {
+         "description": "Title; defaults to Untitled Script",
+         "type": "string"
+        }
+       },
+       "required": [
+        "text"
+       ],
+       "type": "object"
+      },
+      "name": "script_create"
+     },
+     {
+      "command": [
+       "script",
+       "import"
+      ],
+      "description": "Import a file, keeping Markdown linked.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "path": {
+         "description": "path",
+         "type": "string"
+        },
+        "requestId": {
+         "description": "Retry key: a repeated id returns the first result instead of acting again",
+         "type": "string"
+        }
+       },
+       "required": [
+        "path"
+       ],
+       "type": "object"
+      },
+      "name": "script_import"
+     },
+     {
+      "command": [
+       "script",
+       "open"
+      ],
+      "description": "Select a script by id or exact title.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "script": {
+         "description": "script",
+         "type": "string"
+        },
+        "show": {
+         "description": "show",
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "script"
+       ],
+       "type": "object"
+      },
+      "name": "script_open"
+     },
+     {
+      "command": [
+       "script",
+       "rename"
+      ],
+      "description": "Rename a script.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "requestId": {
+         "description": "Retry key: a repeated id returns the first result instead of acting again",
+         "type": "string"
+        },
+        "script": {
+         "description": "Script id or exact title",
+         "type": "string"
+        },
+        "title": {
+         "description": "New title",
+         "type": "string"
+        }
+       },
+       "required": [
+        "script",
+        "title"
+       ],
+       "type": "object"
+      },
+      "name": "script_rename"
+     },
+     {
+      "command": [
+       "script",
+       "tag"
+      ],
+      "description": "Replace a script's tags; none clears them.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "requestId": {
+         "description": "Retry key: a repeated id returns the first result instead of acting again",
+         "type": "string"
+        },
+        "script": {
+         "description": "Script id or exact title",
+         "type": "string"
+        },
+        "tags": {
+         "description": "Comma separated tags, or none",
+         "type": "string"
+        }
+       },
+       "required": [
+        "script",
+        "tags"
+       ],
+       "type": "object"
+      },
+      "name": "script_tag"
+     },
+     {
+      "command": [
+       "script",
+       "move"
+      ],
+      "description": "Move a script to a folder, or to All Scripts with none.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "folder": {
+         "description": "Folder id or exact name, or none for All Scripts",
+         "type": "string"
+        },
+        "requestId": {
+         "description": "Retry key: a repeated id returns the first result instead of acting again",
+         "type": "string"
+        },
+        "script": {
+         "description": "Script id or exact title",
+         "type": "string"
+        }
+       },
+       "required": [
+        "script",
+        "folder"
+       ],
+       "type": "object"
+      },
+      "name": "script_move"
+     },
+     {
+      "command": [
+       "script",
+       "duplicate"
+      ],
+      "description": "Duplicate a script and select the copy, once per request id.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "requestId": {
+         "description": "Retry key: a repeated id returns the first result instead of acting again",
+         "type": "string"
+        },
+        "script": {
+         "description": "Script id or exact title",
+         "type": "string"
+        }
+       },
+       "required": [
+        "script"
+       ],
+       "type": "object"
+      },
+      "name": "script_duplicate"
+     },
+     {
+      "command": [
+       "script",
+       "export"
+      ],
+      "description": "Save a script's Markdown to a file; never replaces one unless asked.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "path": {
+         "description": "Destination file",
+         "type": "string"
+        },
+        "replace": {
+         "description": "Replace an existing file; also requires --yes",
+         "type": "boolean"
+        },
+        "requestId": {
+         "description": "Retry key: a repeated id returns the first result instead of acting again",
+         "type": "string"
+        },
+        "script": {
+         "description": "Script id or exact title",
+         "type": "string"
+        },
+        "yes": {
+         "description": "Confirm replacing an existing file",
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "script",
+        "path"
+       ],
+       "type": "object"
+      },
+      "name": "script_export"
+     },
+     {
+      "command": [
+       "script",
+       "delete"
+      ],
+      "description": "Move a script to Recently Deleted, where script restore brings it back.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "requestId": {
+         "description": "Retry key: a repeated id returns the first result instead of acting again",
+         "type": "string"
+        },
+        "script": {
+         "description": "Script id or exact title",
+         "type": "string"
+        },
+        "yes": {
+         "description": "Confirms this significant action",
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "script",
+        "yes"
+       ],
+       "type": "object"
+      },
+      "name": "script_delete"
+     },
+     {
+      "command": [
+       "script",
+       "trash"
+      ],
+      "description": "List scripts in Recently Deleted.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {},
+       "required": [],
+       "type": "object"
+      },
+      "name": "script_trash"
+     },
+     {
+      "command": [
+       "script",
+       "restore"
+      ],
+      "description": "Restore a script from Recently Deleted.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "requestId": {
+         "description": "Retry key: a repeated id returns the first result instead of acting again",
+         "type": "string"
+        },
+        "script": {
+         "description": "Deleted script id or exact title",
+         "type": "string"
+        }
+       },
+       "required": [
+        "script"
+       ],
+       "type": "object"
+      },
+      "name": "script_restore"
+     },
+     {
+      "command": [
+       "folder",
+       "list"
+      ],
+      "description": "List library folders.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {},
+       "required": [],
+       "type": "object"
+      },
+      "name": "folder_list"
+     },
+     {
+      "command": [
+       "folder",
+       "create"
+      ],
+      "description": "Create a folder, once per request id.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "name": {
+         "description": "Folder name",
+         "type": "string"
+        },
+        "requestId": {
+         "description": "Retry key: a repeated id returns the first result instead of acting again",
+         "type": "string"
+        }
+       },
+       "required": [
+        "name"
+       ],
+       "type": "object"
+      },
+      "name": "folder_create"
+     },
+     {
+      "command": [
+       "folder",
+       "rename"
+      ],
+      "description": "Rename a folder.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "folder": {
+         "description": "Folder id or exact name",
+         "type": "string"
+        },
+        "name": {
+         "description": "New name",
+         "type": "string"
+        },
+        "requestId": {
+         "description": "Retry key: a repeated id returns the first result instead of acting again",
+         "type": "string"
+        }
+       },
+       "required": [
+        "folder",
+        "name"
+       ],
+       "type": "object"
+      },
+      "name": "folder_rename"
+     },
+     {
+      "command": [
+       "present"
+      ],
+      "description": "Present a script without taking focus.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "script": {
+         "description": "script",
+         "type": "string"
+        },
+        "show": {
+         "description": "show",
+         "type": "boolean"
+        }
+       },
+       "required": [],
+       "type": "object"
+      },
+      "name": "present"
+     },
+     {
+      "command": [
+       "presenter",
+       "close"
+      ],
+      "description": "Close the presenter and pause following.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {},
+       "required": [],
+       "type": "object"
+      },
+      "name": "presenter_close"
+     },
+     {
+      "command": [
+       "pause"
+      ],
+      "description": "Pause the presented script.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {},
+       "required": [],
+       "type": "object"
+      },
+      "name": "pause"
+     },
+     {
+      "command": [
+       "resume"
+      ],
+      "description": "Resume the presented script. Automatic scroll honours Start delay (3 seconds by default); state is starting with countdown seconds until running.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {},
+       "required": [],
+       "type": "object"
+      },
+      "name": "resume"
+     },
+     {
+      "command": [
+       "back-to-start"
+      ],
+      "description": "Reset the reading position.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {},
+       "required": [],
+       "type": "object"
+      },
+      "name": "back_to_start"
+     },
+     {
+      "command": [
+       "next-passage"
+      ],
+      "description": "Move the reading position to the next passage.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "requestId": {
+         "description": "Retry key: a repeated id returns the first result instead of acting again",
+         "type": "string"
+        }
+       },
+       "required": [],
+       "type": "object"
+      },
+      "name": "next_passage"
+     },
+     {
+      "command": [
+       "previous-passage"
+      ],
+      "description": "Move the reading position to the previous passage.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "requestId": {
+         "description": "Retry key: a repeated id returns the first result instead of acting again",
+         "type": "string"
+        }
+       },
+       "required": [],
+       "type": "object"
+      },
+      "name": "previous_passage"
+     },
+     {
+      "command": [
+       "seek"
+      ],
+      "description": "Move the reading position to a word number, as status counts them.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "word": {
+         "description": "Word number, from 1",
+         "maximum": 10000000,
+         "minimum": 1,
+         "type": "integer"
+        }
+       },
+       "required": [
+        "word"
+       ],
+       "type": "object"
+      },
+      "name": "seek"
+     },
+     {
+      "command": [
+       "set-mode"
+      ],
+      "description": "Set tracking mode.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "mode": {
+         "description": "mode",
+         "enum": [
+          "voice",
+          "manual"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "mode"
+       ],
+       "type": "object"
+      },
+      "name": "set_mode"
+     },
+     {
+      "command": [
+       "set-zoom"
+      ],
+      "description": "Set the interface zoom percentage.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "zoom": {
+         "description": "zoom",
+         "enum": [
+          100,
+          110,
+          125,
+          150,
+          175,
+          200
+         ],
+         "type": "integer"
+        }
+       },
+       "required": [
+        "zoom"
+       ],
+       "type": "object"
+      },
+      "name": "set_zoom"
+     },
+     {
+      "command": [
+       "settings",
+       "get"
+      ],
+      "description": "Report every presenter setting that settings set can change.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {},
+       "required": [],
+       "type": "object"
+      },
+      "name": "settings_get"
+     },
+     {
+      "command": [
+       "settings",
+       "set"
+      ],
+      "description": "Change presenter settings, as the Settings panel does. Give at least one.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "alignment": {
+         "description": "Text alignment",
+         "enum": [
+          "left",
+          "centre",
+          "center",
+          "right"
+         ],
+         "type": "string"
+        },
+        "backgroundColour": {
+         "description": "Background colour as #RRGGBB",
+         "type": "string"
+        },
+        "backgroundDarkness": {
+         "description": "Backdrop opacity percentage for the current view; at most 90 over the camera",
+         "maximum": 100,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "followRepeats": {
+         "description": "Voice follows you back when you repeat earlier words",
+         "enum": [
+          "on",
+          "off"
+         ],
+         "type": "string"
+        },
+        "font": {
+         "description": "Presenter font; settings get lists the choices",
+         "type": "string"
+        },
+        "highlightWord": {
+         "description": "Highlight the active word",
+         "enum": [
+          "on",
+          "off"
+         ],
+         "type": "string"
+        },
+        "language": {
+         "description": "Script language: Automatic, English, Spanish, French, German, Italian, Dutch or Portuguese",
+         "type": "string"
+        },
+        "lineSpacing": {
+         "description": "Line spacing percentage",
+         "maximum": 50,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "microphone": {
+         "description": "Voice microphone id from microphone list, or none",
+         "type": "string"
+        },
+        "microphoneVolume": {
+         "description": "Voice microphone gain percentage",
+         "maximum": 400,
+         "minimum": 25,
+         "type": "integer"
+        },
+        "mirror": {
+         "description": "Mirror left to right for teleprompter glass",
+         "enum": [
+          "on",
+          "off"
+         ],
+         "type": "string"
+        },
+        "mirrorVertical": {
+         "description": "Mirror text top to bottom",
+         "enum": [
+          "on",
+          "off"
+         ],
+         "type": "string"
+        },
+        "paragraphSpacing": {
+         "description": "Paragraph spacing percentage",
+         "maximum": 100,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "readingLine": {
+         "description": "Reading line position as a percentage of the height",
+         "maximum": 85,
+         "minimum": 10,
+         "type": "integer"
+        },
+        "readingLineVisibility": {
+         "description": "Reading band opacity percentage; 0 hides it",
+         "maximum": 100,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "rotation": {
+         "description": "Text rotation in degrees",
+         "enum": [
+          0,
+          180
+         ],
+         "type": "integer"
+        },
+        "speechEngine": {
+         "description": "Mac Voice recogniser (Parakeet pair with automatic Apple backup)",
+         "enum": [
+          "parakeet",
+          "apple"
+         ],
+         "type": "string"
+        },
+        "speed": {
+         "description": "Manual speed in words per minute",
+         "maximum": 300,
+         "minimum": 20,
+         "type": "integer"
+        },
+        "stageDirections": {
+         "description": "Show bracketed stage directions",
+         "enum": [
+          "on",
+          "off"
+         ],
+         "type": "string"
+        },
+        "textColour": {
+         "description": "Text colour as #RRGGBB",
+         "type": "string"
+        },
+        "textSize": {
+         "description": "Presenter text size in points",
+         "maximum": 120,
+         "minimum": 18,
+         "type": "integer"
+        },
+        "textVisibility": {
+         "description": "Text opacity percentage",
+         "maximum": 100,
+         "minimum": 20,
+         "type": "integer"
+        },
+        "textWidth": {
+         "description": "Script column width as a percentage of the presenter",
+         "maximum": 100,
+         "minimum": 30,
+         "type": "integer"
+        },
+        "weight": {
+         "description": "Text weight",
+         "enum": [
+          "regular",
+          "bold"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [],
+       "type": "object"
+      },
+      "name": "settings_set"
+     },
+     {
+      "command": [
+       "preset",
+       "list"
+      ],
+      "description": "List saved settings.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {},
+       "required": [],
+       "type": "object"
+      },
+      "name": "preset_list"
+     },
+     {
+      "command": [
+       "preset",
+       "apply"
+      ],
+      "description": "Apply saved settings by id or exact name.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "preset": {
+         "description": "Saved settings id or exact name",
+         "type": "string"
+        }
+       },
+       "required": [
+        "preset"
+       ],
+       "type": "object"
+      },
+      "name": "preset_apply"
+     },
+     {
+      "command": [
+       "preset",
+       "save"
+      ],
+      "description": "Save the current settings under a name, once per request id.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "name": {
+         "description": "Name for these settings",
+         "type": "string"
+        },
+        "requestId": {
+         "description": "Retry key: a repeated id returns the first result instead of acting again",
+         "type": "string"
+        }
+       },
+       "required": [
+        "name"
+       ],
+       "type": "object"
+      },
+      "name": "preset_save"
+     },
+     {
+      "command": [
+       "camera",
+       "list"
+      ],
+      "description": "List cameras with the view, mirroring, rotation and framing guides.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {},
+       "required": [],
+       "type": "object"
+      },
+      "name": "camera_list"
+     },
+     {
+      "command": [
+       "camera",
+       "select"
+      ],
+      "description": "Choose the camera by id or exact name.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "camera": {
+         "description": "Camera id or exact name from camera list",
+         "type": "string"
+        }
+       },
+       "required": [
+        "camera"
+       ],
+       "type": "object"
+      },
+      "name": "camera_select"
+     },
+     {
+      "command": [
+       "camera",
+       "set"
+      ],
+      "description": "Show or hide the camera behind the script, mirror or rotate it. Give at least one.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "mirror": {
+         "description": "Mirror the camera picture",
+         "enum": [
+          "on",
+          "off"
+         ],
+         "type": "string"
+        },
+        "requestId": {
+         "description": "Retry key: a repeated id returns the first result instead of acting again",
+         "type": "string"
+        },
+        "rotation": {
+         "description": "Camera rotation in degrees, or auto",
+         "enum": [
+          "0",
+          "90",
+          "180",
+          "270",
+          "auto"
+         ],
+         "type": "string"
+        },
+        "view": {
+         "description": "off: script only; on: script over the camera; only: camera alone",
+         "enum": [
+          "off",
+          "on",
+          "only"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [],
+       "type": "object"
+      },
+      "name": "camera_set"
+     },
+     {
+      "command": [
+       "camera",
+       "guides"
+      ],
+      "description": "Set framing guides for the selected camera. Give at least one.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "centreCross": {
+         "description": "Centre cross",
+         "enum": [
+          "on",
+          "off"
+         ],
+         "type": "string"
+        },
+        "centreTarget": {
+         "description": "Centre target",
+         "enum": [
+          "on",
+          "off"
+         ],
+         "type": "string"
+        },
+        "colour": {
+         "description": "Guide colour as #RRGGBB",
+         "type": "string"
+        },
+        "falseColour": {
+         "description": "Colour the picture by brightness band",
+         "enum": [
+          "on",
+          "off"
+         ],
+         "type": "string"
+        },
+        "marker": {
+         "description": "Frame marker shape such as 9:16, 16:9, 4:5, 1:1, 4:3 or any W:H, or off",
+         "type": "string"
+        },
+        "requestId": {
+         "description": "Retry key: a repeated id returns the first result instead of acting again",
+         "type": "string"
+        },
+        "shade": {
+         "description": "Darkening outside the frame marker, as a percentage",
+         "maximum": 100,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "thirds": {
+         "description": "Rule of thirds",
+         "enum": [
+          "on",
+          "off"
+         ],
+         "type": "string"
+        },
+        "visibility": {
+         "description": "Guide opacity percentage; 0 hides them",
+         "maximum": 100,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "zebraLevel": {
+         "description": "Zebra level in IRE",
+         "maximum": 100,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "zebraRange": {
+         "description": "Zebra range \u00b1 IRE around the level; 0 means level and above",
+         "maximum": 10,
+         "minimum": 0,
+         "type": "integer"
+        },
+        "zebras": {
+         "description": "Zebra stripes over parts of the picture that are too bright",
+         "enum": [
+          "on",
+          "off"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [],
+       "type": "object"
+      },
+      "name": "camera_guides"
+     },
+     {
+      "command": [
+       "microphone",
+       "list"
+      ],
+      "description": "List microphones for Voice and for recording.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {},
+       "required": [],
+       "type": "object"
+      },
+      "name": "microphone_list"
+     },
+     {
+      "command": [
+       "record",
+       "start"
+      ],
+      "description": "Start recording the shown camera and microphone; returns a recording id and needs --yes.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "requestId": {
+         "description": "Retry key: a repeated id returns the first result instead of acting again",
+         "type": "string"
+        },
+        "yes": {
+         "description": "Confirms this significant action",
+         "type": "boolean"
+        }
+       },
+       "required": [
+        "yes"
+       ],
+       "type": "object"
+      },
+      "name": "record_start"
+     },
+     {
+      "command": [
+       "record",
+       "stop"
+      ],
+      "description": "Stop recording with its recording id or --force, and report the saved file.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "force": {
+         "description": "Stop any active recording",
+         "type": "boolean"
+        },
+        "recording": {
+         "description": "Recording id returned by record start",
+         "type": "string"
+        },
+        "requestId": {
+         "description": "Retry key: a repeated id returns the first result instead of acting again",
+         "type": "string"
+        }
+       },
+       "required": [],
+       "type": "object"
+      },
+      "name": "record_stop"
+     },
+     {
+      "command": [
+       "record",
+       "set"
+      ],
+      "description": "Set recording quality, microphone and audio format while not recording. Give at least one.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "floatAudio": {
+         "description": "32-bit float audio",
+         "enum": [
+          "on",
+          "off"
+         ],
+         "type": "string"
+        },
+        "microphone": {
+         "description": "Recording microphone id from microphone list, or default",
+         "type": "string"
+        },
+        "quality": {
+         "description": "standard: H.264; high: HEVC; edit: ProRes 422",
+         "enum": [
+          "standard",
+          "high",
+          "edit"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [],
+       "type": "object"
+      },
+      "name": "record_set"
+     },
+     {
+      "command": [
+       "ipad",
+       "send"
+      ],
+      "description": "Send and open a Mac library script on the iPad.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "script": {
+         "description": "Script id or exact title",
+         "type": "string"
+        }
+       },
+       "required": [
+        "script"
+       ],
+       "type": "object"
+      },
+      "name": "ipad_send"
+     },
+     {
+      "command": [
+       "ipad",
+       "look"
+      ],
+      "description": "Change the iPad's reading appearance.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "flip": {
+         "description": "flip",
+         "enum": [
+          "on",
+          "off"
+         ],
+         "type": "string"
+        },
+        "mirror": {
+         "description": "mirror",
+         "enum": [
+          "on",
+          "off"
+         ],
+         "type": "string"
+        },
+        "size": {
+         "description": "size",
+         "maximum": 120,
+         "minimum": 18,
+         "type": "number"
+        },
+        "width": {
+         "description": "width",
+         "maximum": 1,
+         "minimum": 0.3,
+         "type": "number"
+        }
+       },
+       "required": [],
+       "type": "object"
+      },
+      "name": "ipad_look"
+     },
+     {
+      "command": [
+       "ipad",
+       "preset"
+      ],
+      "description": "Apply an iPad preset.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "name": {
+         "description": "name",
+         "type": "string"
+        }
+       },
+       "required": [
+        "name"
+       ],
+       "type": "object"
+      },
+      "name": "ipad_preset"
+     },
+     {
+      "command": [
+       "ipad",
+       "voice"
+      ],
+      "description": "Choose voice following source.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "source": {
+         "description": "source",
+         "enum": [
+          "mac",
+          "ipad",
+          "off"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "source"
+       ],
+       "type": "object"
+      },
+      "name": "ipad_voice"
+     },
+     {
+      "command": [
+       "ipad",
+       "picture"
+      ],
+      "description": "Choose the iPad picture mode and quality.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "mode": {
+         "description": "mode",
+         "enum": [
+          "off",
+          "behind",
+          "monitor"
+         ],
+         "type": "string"
+        },
+        "priority": {
+         "description": "priority",
+         "enum": [
+          "realtime",
+          "sharp"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "mode"
+       ],
+       "type": "object"
+      },
+      "name": "ipad_picture"
+     },
+     {
+      "command": [
+       "ipad",
+       "clean"
+      ],
+      "description": "Set clean screen on the iPad.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "value": {
+         "description": "value",
+         "enum": [
+          "on",
+          "off"
+         ],
+         "type": "string"
+        }
+       },
+       "required": [
+        "value"
+       ],
+       "type": "object"
+      },
+      "name": "ipad_clean"
+     },
+     {
+      "command": [
+       "ipad"
+      ],
+      "description": "Drive Video Prompter on an iPad linked by USB-C or paired Wi-Fi, then report its scripts and presenter. With no options it only reports.",
+      "inputSchema": {
+       "additionalProperties": false,
+       "properties": {
+        "close": {
+         "description": "Close the iPad's presenter",
+         "type": "boolean"
+        },
+        "mode": {
+         "description": "Tracking mode",
+         "enum": [
+          "voice",
+          "manual"
+         ],
+         "type": "string"
+        },
+        "move": {
+         "description": "Back to the start, or to the next or previous passage",
+         "enum": [
+          "start",
+          "next",
+          "previous"
+         ],
+         "type": "string"
+        },
+        "present": {
+         "description": "Open this script on the iPad, by id or exact title from the iPad's own list",
+         "type": "string"
+        },
+        "run": {
+         "description": "Start or pause reading",
+         "enum": [
+          "on",
+          "off"
+         ],
+         "type": "string"
+        },
+        "speed": {
+         "description": "Manual speed in words per minute",
+         "maximum": 300,
+         "minimum": 20,
+         "type": "integer"
+        },
+        "word": {
+         "description": "Move the reading position to this word number",
+         "maximum": 10000000,
+         "minimum": 1,
+         "type": "integer"
+        }
+       },
+       "required": [],
+       "type": "object"
+      },
+      "name": "ipad"
+     }
+    ]
+   }
+  },
+  "missing-required": {
+   "exit": 2,
+   "stdout": {
+    "error": {
+     "code": "usage",
+     "message": "Missing --script. Example: videoprompter script read 'My Script'"
+    },
+    "ok": false
+   }
+  },
+  "no-arguments": {
+   "exit": 2,
+   "stdout": ""
+  },
+  "offline-script-list": {
+   "exit": 1,
+   "stdout": {
+    "error": {
+     "code": "agent_not_running",
+     "message": "No agent app answers on /private/tmp/vp-conformance.m5seL0/h/control.sock. Start a re-identified copy with the authorised hidden launcher first."
+    },
+    "ok": false
+   }
+  },
+  "offline-status": {
+   "exit": 0,
+   "stdout": {
+    "ok": true,
+    "result": {
+     "app": "com.juniornkanabassi.VidPrompt",
+     "running": false,
+     "socket": "/private/tmp/vp-conformance.m5seL0/h/control.sock"
+    }
+   }
+  },
+  "open-missing": {
+   "exit": 1,
+   "stdout": {
+    "error": {
+     "code": "not_found",
+     "message": "No script with that id or exact title. Use script list."
+    },
+    "ok": false
+   }
+  },
+  "recording-disabled": {
+   "exit": 2,
+   "stdout": {
+    "error": {
+     "code": "usage",
+     "message": "Recording is not available in this build"
+    },
+    "ok": false
+   }
+  },
+  "script-list": {
+   "exit": 0,
+   "stdout": {
+    "ok": true,
+    "result": {
+     "scripts": [
+      {
+       "id": "s-1",
+       "title": "Fixture script"
+      },
+      {
+       "id": "s-2",
+       "title": "Second fixture"
+      }
+     ]
+    }
+   }
+  },
+  "script-list-text": {
+   "exit": 0,
+   "stdout": "s-1  Fixture script\ns-2  Second fixture"
+  },
+  "script-read": {
+   "exit": 0,
+   "stdout": {
+    "ok": true,
+    "result": {
+     "folder": null,
+     "id": "s-1",
+     "markdown": "# Fixture\n\nHello there.",
+     "tags": [],
+     "title": "Fixture script"
+    }
+   }
+  },
+  "settings-get": {
+   "exit": 0,
+   "stdout": {
+    "ok": true,
+    "result": {
+     "mirror": "off",
+     "speed": 120,
+     "textSize": 48
+    }
+   }
+  },
+  "status": {
+   "exit": 0,
+   "stdout": {
+    "ok": true,
+    "result": {
+     "camera": {
+      "view": "off"
+     },
+     "mode": "manual",
+     "recording": {
+      "active": false
+     },
+     "running": true,
+     "selected": {
+      "id": "s-1",
+      "title": "Fixture script"
+     },
+     "speed": 120,
+     "state": "stopped",
+     "version": "<volatile>",
+     "zoom": 100
+    }
+   }
+  },
+  "status-text": {
+   "exit": 0,
+   "stdout": "Video Prompter fixture: stopped, manual, speed 120 wpm, zoom 100%, camera off; selected: Fixture script"
+  },
+  "unknown-command": {
+   "exit": 2,
+   "stdout": {
+    "error": {
+     "code": "usage",
+     "message": "Unknown command. Use videoprompter --help."
+    },
+    "ok": false
+   }
+  },
+  "unknown-flag": {
+   "exit": 2,
+   "stdout": {
+    "error": {
+     "code": "usage",
+     "message": "Missing value for --nope"
+    },
+    "ok": false
+   }
+  }
+ },
+ "fallback": "2025-06-18",
+ "harness_sha256": "c8445ee7be0679716fe90224a1cb3ca4e4be3a8b76c0f5c6a9168283ccc1ad58",
+ "legacy": {
+  "2025-06-18": {
+   "1": {
+    "id": 1,
+    "jsonrpc": "2.0",
+    "result": {
+     "capabilities": {
+      "tools": {
+       "listChanged": false
+      }
+     },
+     "protocolVersion": "2025-06-18",
+     "serverInfo": {
+      "name": "videoprompter",
+      "version": "<version>"
+     }
+    }
+   },
+   "10": {
+    "id": 10,
+    "jsonrpc": "2.0",
+    "result": {
+     "content": [
+      {
+       "text": {
+        "ok": true,
+        "result": {
+         "camera": {
+          "view": "off"
+         },
+         "mode": "manual",
+         "recording": {
+          "active": false
+         },
+         "running": true,
+         "selected": {
+          "id": "s-1",
+          "title": "Fixture script"
+         },
+         "speed": 120,
+         "state": "stopped",
+         "version": "<volatile>",
+         "zoom": 100
+        }
+       },
+       "type": "text"
+      }
+     ],
+     "isError": false
+    }
+   },
+   "11": {
+    "id": 11,
+    "jsonrpc": "2.0",
+    "result": {
+     "content": [
+      {
+       "text": {
+        "ok": true,
+        "result": {
+         "id": "s-3",
+         "repeated": false,
+         "title": "fixture"
+        }
+       },
+       "type": "text"
+      }
+     ],
+     "isError": false
+    }
+   },
+   "12": {
+    "id": 12,
+    "jsonrpc": "2.0",
+    "result": {
+     "content": [
+      {
+       "text": {
+        "error": {
+         "code": "not_found",
+         "message": "No script with that id or exact title. Use script list."
+        },
+        "ok": false
+       },
+       "type": "text"
+      }
+     ],
+     "isError": true
+    }
+   },
+   "13": {
+    "id": 13,
+    "jsonrpc": "2.0",
+    "result": {
+     "content": [
+      {
+       "text": {
+        "ok": true,
+        "result": {
+         "mirror": "off",
+         "speed": 150,
+         "textSize": 48
+        }
+       },
+       "type": "text"
+      }
+     ],
+     "isError": false
+    }
+   },
+   "2": {
+    "id": 2,
+    "jsonrpc": "2.0",
+    "result": {
+     "tools": [
+      {
+       "description": "Report app, presenter, camera and recording state without launching.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+       },
+       "name": "status"
+      },
+      {
+       "description": "List library scripts.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+       },
+       "name": "script_list"
+      },
+      {
+       "description": "Return a script's Markdown text, folder and tags.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "script": {
+          "description": "Script id or exact title",
+          "type": "string"
+         }
+        },
+        "required": [
+         "script"
+        ],
+        "type": "object"
+       },
+       "name": "script_read"
+      },
+      {
+       "description": "Create a script from Markdown text and select it, once per request id.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "folder": {
+          "description": "Folder id or exact name to create the script in",
+          "type": "string"
+         },
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         },
+         "text": {
+          "description": "Markdown text. On the command line, - reads standard input",
+          "type": "string"
+         },
+         "title": {
+          "description": "Title; defaults to Untitled Script",
+          "type": "string"
+         }
+        },
+        "required": [
+         "text"
+        ],
+        "type": "object"
+       },
+       "name": "script_create"
+      },
+      {
+       "description": "Import a file, keeping Markdown linked.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "path": {
+          "description": "path",
+          "type": "string"
+         },
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         }
+        },
+        "required": [
+         "path"
+        ],
+        "type": "object"
+       },
+       "name": "script_import"
+      },
+      {
+       "description": "Select a script by id or exact title.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "script": {
+          "description": "script",
+          "type": "string"
+         },
+         "show": {
+          "description": "show",
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "script"
+        ],
+        "type": "object"
+       },
+       "name": "script_open"
+      },
+      {
+       "description": "Rename a script.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         },
+         "script": {
+          "description": "Script id or exact title",
+          "type": "string"
+         },
+         "title": {
+          "description": "New title",
+          "type": "string"
+         }
+        },
+        "required": [
+         "script",
+         "title"
+        ],
+        "type": "object"
+       },
+       "name": "script_rename"
+      },
+      {
+       "description": "Replace a script's tags; none clears them.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         },
+         "script": {
+          "description": "Script id or exact title",
+          "type": "string"
+         },
+         "tags": {
+          "description": "Comma separated tags, or none",
+          "type": "string"
+         }
+        },
+        "required": [
+         "script",
+         "tags"
+        ],
+        "type": "object"
+       },
+       "name": "script_tag"
+      },
+      {
+       "description": "Move a script to a folder, or to All Scripts with none.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "folder": {
+          "description": "Folder id or exact name, or none for All Scripts",
+          "type": "string"
+         },
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         },
+         "script": {
+          "description": "Script id or exact title",
+          "type": "string"
+         }
+        },
+        "required": [
+         "script",
+         "folder"
+        ],
+        "type": "object"
+       },
+       "name": "script_move"
+      },
+      {
+       "description": "Duplicate a script and select the copy, once per request id.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         },
+         "script": {
+          "description": "Script id or exact title",
+          "type": "string"
+         }
+        },
+        "required": [
+         "script"
+        ],
+        "type": "object"
+       },
+       "name": "script_duplicate"
+      },
+      {
+       "description": "Save a script's Markdown to a file; never replaces one unless asked.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "path": {
+          "description": "Destination file",
+          "type": "string"
+         },
+         "replace": {
+          "description": "Replace an existing file; also requires --yes",
+          "type": "boolean"
+         },
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         },
+         "script": {
+          "description": "Script id or exact title",
+          "type": "string"
+         },
+         "yes": {
+          "description": "Confirm replacing an existing file",
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "script",
+         "path"
+        ],
+        "type": "object"
+       },
+       "name": "script_export"
+      },
+      {
+       "description": "Move a script to Recently Deleted, where script restore brings it back.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         },
+         "script": {
+          "description": "Script id or exact title",
+          "type": "string"
+         },
+         "yes": {
+          "description": "Confirms this significant action",
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "script",
+         "yes"
+        ],
+        "type": "object"
+       },
+       "name": "script_delete"
+      },
+      {
+       "description": "List scripts in Recently Deleted.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+       },
+       "name": "script_trash"
+      },
+      {
+       "description": "Restore a script from Recently Deleted.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         },
+         "script": {
+          "description": "Deleted script id or exact title",
+          "type": "string"
+         }
+        },
+        "required": [
+         "script"
+        ],
+        "type": "object"
+       },
+       "name": "script_restore"
+      },
+      {
+       "description": "List library folders.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+       },
+       "name": "folder_list"
+      },
+      {
+       "description": "Create a folder, once per request id.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "name": {
+          "description": "Folder name",
+          "type": "string"
+         },
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         }
+        },
+        "required": [
+         "name"
+        ],
+        "type": "object"
+       },
+       "name": "folder_create"
+      },
+      {
+       "description": "Rename a folder.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "folder": {
+          "description": "Folder id or exact name",
+          "type": "string"
+         },
+         "name": {
+          "description": "New name",
+          "type": "string"
+         },
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         }
+        },
+        "required": [
+         "folder",
+         "name"
+        ],
+        "type": "object"
+       },
+       "name": "folder_rename"
+      },
+      {
+       "description": "Present a script without taking focus.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "script": {
+          "description": "script",
+          "type": "string"
+         },
+         "show": {
+          "description": "show",
+          "type": "boolean"
+         }
+        },
+        "required": [],
+        "type": "object"
+       },
+       "name": "present"
+      },
+      {
+       "description": "Close the presenter and pause following.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+       },
+       "name": "presenter_close"
+      },
+      {
+       "description": "Pause the presented script.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+       },
+       "name": "pause"
+      },
+      {
+       "description": "Resume the presented script. Automatic scroll honours Start delay (3 seconds by default); state is starting with countdown seconds until running.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+       },
+       "name": "resume"
+      },
+      {
+       "description": "Reset the reading position.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+       },
+       "name": "back_to_start"
+      },
+      {
+       "description": "Move the reading position to the next passage.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         }
+        },
+        "required": [],
+        "type": "object"
+       },
+       "name": "next_passage"
+      },
+      {
+       "description": "Move the reading position to the previous passage.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         }
+        },
+        "required": [],
+        "type": "object"
+       },
+       "name": "previous_passage"
+      },
+      {
+       "description": "Move the reading position to a word number, as status counts them.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "word": {
+          "description": "Word number, from 1",
+          "maximum": 10000000,
+          "minimum": 1,
+          "type": "integer"
+         }
+        },
+        "required": [
+         "word"
+        ],
+        "type": "object"
+       },
+       "name": "seek"
+      },
+      {
+       "description": "Set tracking mode.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "mode": {
+          "description": "mode",
+          "enum": [
+           "voice",
+           "manual"
+          ],
+          "type": "string"
+         }
+        },
+        "required": [
+         "mode"
+        ],
+        "type": "object"
+       },
+       "name": "set_mode"
+      },
+      {
+       "description": "Set the interface zoom percentage.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "zoom": {
+          "description": "zoom",
+          "enum": [
+           100,
+           110,
+           125,
+           150,
+           175,
+           200
+          ],
+          "type": "integer"
+         }
+        },
+        "required": [
+         "zoom"
+        ],
+        "type": "object"
+       },
+       "name": "set_zoom"
+      },
+      {
+       "description": "Report every presenter setting that settings set can change.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+       },
+       "name": "settings_get"
+      },
+      {
+       "description": "Change presenter settings, as the Settings panel does. Give at least one.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "alignment": {
+          "description": "Text alignment",
+          "enum": [
+           "left",
+           "centre",
+           "center",
+           "right"
+          ],
+          "type": "string"
+         },
+         "backgroundColour": {
+          "description": "Background colour as #RRGGBB",
+          "type": "string"
+         },
+         "backgroundDarkness": {
+          "description": "Backdrop opacity percentage for the current view; at most 90 over the camera",
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "followRepeats": {
+          "description": "Voice follows you back when you repeat earlier words",
+          "enum": [
+           "on",
+           "off"
+          ],
+          "type": "string"
+         },
+         "font": {
+          "description": "Presenter font; settings get lists the choices",
+          "type": "string"
+         },
+         "highlightWord": {
+          "description": "Highlight the active word",
+          "enum": [
+           "on",
+           "off"
+          ],
+          "type": "string"
+         },
+         "language": {
+          "description": "Script language: Automatic, English, Spanish, French, German, Italian, Dutch or Portuguese",
+          "type": "string"
+         },
+         "lineSpacing": {
+          "description": "Line spacing percentage",
+          "maximum": 50,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "microphone": {
+          "description": "Voice microphone id from microphone list, or none",
+          "type": "string"
+         },
+         "microphoneVolume": {
+          "description": "Voice microphone gain percentage",
+          "maximum": 400,
+          "minimum": 25,
+          "type": "integer"
+         },
+         "mirror": {
+          "description": "Mirror left to right for teleprompter glass",
+          "enum": [
+           "on",
+           "off"
+          ],
+          "type": "string"
+         },
+         "mirrorVertical": {
+          "description": "Mirror text top to bottom",
+          "enum": [
+           "on",
+           "off"
+          ],
+          "type": "string"
+         },
+         "paragraphSpacing": {
+          "description": "Paragraph spacing percentage",
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "readingLine": {
+          "description": "Reading line position as a percentage of the height",
+          "maximum": 85,
+          "minimum": 10,
+          "type": "integer"
+         },
+         "readingLineVisibility": {
+          "description": "Reading band opacity percentage; 0 hides it",
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "rotation": {
+          "description": "Text rotation in degrees",
+          "enum": [
+           0,
+           180
+          ],
+          "type": "integer"
+         },
+         "speechEngine": {
+          "description": "Mac Voice recogniser (Parakeet pair with automatic Apple backup)",
+          "enum": [
+           "parakeet",
+           "apple"
+          ],
+          "type": "string"
+         },
+         "speed": {
+          "description": "Manual speed in words per minute",
+          "maximum": 300,
+          "minimum": 20,
+          "type": "integer"
+         },
+         "stageDirections": {
+          "description": "Show bracketed stage directions",
+          "enum": [
+           "on",
+           "off"
+          ],
+          "type": "string"
+         },
+         "textColour": {
+          "description": "Text colour as #RRGGBB",
+          "type": "string"
+         },
+         "textSize": {
+          "description": "Presenter text size in points",
+          "maximum": 120,
+          "minimum": 18,
+          "type": "integer"
+         },
+         "textVisibility": {
+          "description": "Text opacity percentage",
+          "maximum": 100,
+          "minimum": 20,
+          "type": "integer"
+         },
+         "textWidth": {
+          "description": "Script column width as a percentage of the presenter",
+          "maximum": 100,
+          "minimum": 30,
+          "type": "integer"
+         },
+         "weight": {
+          "description": "Text weight",
+          "enum": [
+           "regular",
+           "bold"
+          ],
+          "type": "string"
+         }
+        },
+        "required": [],
+        "type": "object"
+       },
+       "name": "settings_set"
+      },
+      {
+       "description": "List saved settings.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+       },
+       "name": "preset_list"
+      },
+      {
+       "description": "Apply saved settings by id or exact name.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "preset": {
+          "description": "Saved settings id or exact name",
+          "type": "string"
+         }
+        },
+        "required": [
+         "preset"
+        ],
+        "type": "object"
+       },
+       "name": "preset_apply"
+      },
+      {
+       "description": "Save the current settings under a name, once per request id.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "name": {
+          "description": "Name for these settings",
+          "type": "string"
+         },
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         }
+        },
+        "required": [
+         "name"
+        ],
+        "type": "object"
+       },
+       "name": "preset_save"
+      },
+      {
+       "description": "List cameras with the view, mirroring, rotation and framing guides.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+       },
+       "name": "camera_list"
+      },
+      {
+       "description": "Choose the camera by id or exact name.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "camera": {
+          "description": "Camera id or exact name from camera list",
+          "type": "string"
+         }
+        },
+        "required": [
+         "camera"
+        ],
+        "type": "object"
+       },
+       "name": "camera_select"
+      },
+      {
+       "description": "Show or hide the camera behind the script, mirror or rotate it. Give at least one.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "mirror": {
+          "description": "Mirror the camera picture",
+          "enum": [
+           "on",
+           "off"
+          ],
+          "type": "string"
+         },
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         },
+         "rotation": {
+          "description": "Camera rotation in degrees, or auto",
+          "enum": [
+           "0",
+           "90",
+           "180",
+           "270",
+           "auto"
+          ],
+          "type": "string"
+         },
+         "view": {
+          "description": "off: script only; on: script over the camera; only: camera alone",
+          "enum": [
+           "off",
+           "on",
+           "only"
+          ],
+          "type": "string"
+         }
+        },
+        "required": [],
+        "type": "object"
+       },
+       "name": "camera_set"
+      },
+      {
+       "description": "Set framing guides for the selected camera. Give at least one.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "centreCross": {
+          "description": "Centre cross",
+          "enum": [
+           "on",
+           "off"
+          ],
+          "type": "string"
+         },
+         "centreTarget": {
+          "description": "Centre target",
+          "enum": [
+           "on",
+           "off"
+          ],
+          "type": "string"
+         },
+         "colour": {
+          "description": "Guide colour as #RRGGBB",
+          "type": "string"
+         },
+         "falseColour": {
+          "description": "Colour the picture by brightness band",
+          "enum": [
+           "on",
+           "off"
+          ],
+          "type": "string"
+         },
+         "marker": {
+          "description": "Frame marker shape such as 9:16, 16:9, 4:5, 1:1, 4:3 or any W:H, or off",
+          "type": "string"
+         },
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         },
+         "shade": {
+          "description": "Darkening outside the frame marker, as a percentage",
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "thirds": {
+          "description": "Rule of thirds",
+          "enum": [
+           "on",
+           "off"
+          ],
+          "type": "string"
+         },
+         "visibility": {
+          "description": "Guide opacity percentage; 0 hides them",
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "zebraLevel": {
+          "description": "Zebra level in IRE",
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "zebraRange": {
+          "description": "Zebra range \u00b1 IRE around the level; 0 means level and above",
+          "maximum": 10,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "zebras": {
+          "description": "Zebra stripes over parts of the picture that are too bright",
+          "enum": [
+           "on",
+           "off"
+          ],
+          "type": "string"
+         }
+        },
+        "required": [],
+        "type": "object"
+       },
+       "name": "camera_guides"
+      },
+      {
+       "description": "List microphones for Voice and for recording.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+       },
+       "name": "microphone_list"
+      },
+      {
+       "description": "Start recording the shown camera and microphone; returns a recording id and needs --yes.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         },
+         "yes": {
+          "description": "Confirms this significant action",
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "yes"
+        ],
+        "type": "object"
+       },
+       "name": "record_start"
+      },
+      {
+       "description": "Stop recording with its recording id or --force, and report the saved file.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "force": {
+          "description": "Stop any active recording",
+          "type": "boolean"
+         },
+         "recording": {
+          "description": "Recording id returned by record start",
+          "type": "string"
+         },
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         }
+        },
+        "required": [],
+        "type": "object"
+       },
+       "name": "record_stop"
+      },
+      {
+       "description": "Set recording quality, microphone and audio format while not recording. Give at least one.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "floatAudio": {
+          "description": "32-bit float audio",
+          "enum": [
+           "on",
+           "off"
+          ],
+          "type": "string"
+         },
+         "microphone": {
+          "description": "Recording microphone id from microphone list, or default",
+          "type": "string"
+         },
+         "quality": {
+          "description": "standard: H.264; high: HEVC; edit: ProRes 422",
+          "enum": [
+           "standard",
+           "high",
+           "edit"
+          ],
+          "type": "string"
+         }
+        },
+        "required": [],
+        "type": "object"
+       },
+       "name": "record_set"
+      },
+      {
+       "description": "Send and open a Mac library script on the iPad.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "script": {
+          "description": "Script id or exact title",
+          "type": "string"
+         }
+        },
+        "required": [
+         "script"
+        ],
+        "type": "object"
+       },
+       "name": "ipad_send"
+      },
+      {
+       "description": "Change the iPad's reading appearance.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "flip": {
+          "description": "flip",
+          "enum": [
+           "on",
+           "off"
+          ],
+          "type": "string"
+         },
+         "mirror": {
+          "description": "mirror",
+          "enum": [
+           "on",
+           "off"
+          ],
+          "type": "string"
+         },
+         "size": {
+          "description": "size",
+          "maximum": 120,
+          "minimum": 18,
+          "type": "number"
+         },
+         "width": {
+          "description": "width",
+          "maximum": 1,
+          "minimum": 0.3,
+          "type": "number"
+         }
+        },
+        "required": [],
+        "type": "object"
+       },
+       "name": "ipad_look"
+      },
+      {
+       "description": "Apply an iPad preset.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "name": {
+          "description": "name",
+          "type": "string"
+         }
+        },
+        "required": [
+         "name"
+        ],
+        "type": "object"
+       },
+       "name": "ipad_preset"
+      },
+      {
+       "description": "Choose voice following source.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "source": {
+          "description": "source",
+          "enum": [
+           "mac",
+           "ipad",
+           "off"
+          ],
+          "type": "string"
+         }
+        },
+        "required": [
+         "source"
+        ],
+        "type": "object"
+       },
+       "name": "ipad_voice"
+      },
+      {
+       "description": "Choose the iPad picture mode and quality.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "mode": {
+          "description": "mode",
+          "enum": [
+           "off",
+           "behind",
+           "monitor"
+          ],
+          "type": "string"
+         },
+         "priority": {
+          "description": "priority",
+          "enum": [
+           "realtime",
+           "sharp"
+          ],
+          "type": "string"
+         }
+        },
+        "required": [
+         "mode"
+        ],
+        "type": "object"
+       },
+       "name": "ipad_picture"
+      },
+      {
+       "description": "Set clean screen on the iPad.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "value": {
+          "description": "value",
+          "enum": [
+           "on",
+           "off"
+          ],
+          "type": "string"
+         }
+        },
+        "required": [
+         "value"
+        ],
+        "type": "object"
+       },
+       "name": "ipad_clean"
+      },
+      {
+       "description": "Drive Video Prompter on an iPad linked by USB-C or paired Wi-Fi, then report its scripts and presenter. With no options it only reports.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "close": {
+          "description": "Close the iPad's presenter",
+          "type": "boolean"
+         },
+         "mode": {
+          "description": "Tracking mode",
+          "enum": [
+           "voice",
+           "manual"
+          ],
+          "type": "string"
+         },
+         "move": {
+          "description": "Back to the start, or to the next or previous passage",
+          "enum": [
+           "start",
+           "next",
+           "previous"
+          ],
+          "type": "string"
+         },
+         "present": {
+          "description": "Open this script on the iPad, by id or exact title from the iPad's own list",
+          "type": "string"
+         },
+         "run": {
+          "description": "Start or pause reading",
+          "enum": [
+           "on",
+           "off"
+          ],
+          "type": "string"
+         },
+         "speed": {
+          "description": "Manual speed in words per minute",
+          "maximum": 300,
+          "minimum": 20,
+          "type": "integer"
+         },
+         "word": {
+          "description": "Move the reading position to this word number",
+          "maximum": 10000000,
+          "minimum": 1,
+          "type": "integer"
+         }
+        },
+        "required": [],
+        "type": "object"
+       },
+       "name": "ipad"
+      }
+     ]
+    }
+   },
+   "3": {
+    "id": 3,
+    "jsonrpc": "2.0",
+    "result": {}
+   },
+   "4": {
+    "id": 4,
+    "jsonrpc": "2.0",
+    "result": {
+     "content": [
+      {
+       "text": {
+        "ok": true,
+        "result": {
+         "scripts": [
+          {
+           "id": "s-1",
+           "title": "Fixture script"
+          },
+          {
+           "id": "s-2",
+           "title": "Second fixture"
+          }
+         ]
+        }
+       },
+       "type": "text"
+      }
+     ],
+     "isError": false
+    }
+   },
+   "5": {
+    "id": 5,
+    "jsonrpc": "2.0",
+    "result": {
+     "content": [
+      {
+       "text": {
+        "error": {
+         "code": "usage",
+         "message": "Invalid --word. Valid values: a whole number from 1 to 10000000"
+        },
+        "ok": false
+       },
+       "type": "text"
+      }
+     ],
+     "isError": true
+    }
+   },
+   "6": {
+    "id": 6,
+    "jsonrpc": "2.0",
+    "result": {
+     "content": [
+      {
+       "text": "Unknown tool",
+       "type": "text"
+      }
+     ],
+     "isError": true
+    }
+   },
+   "7": {
+    "error": {
+     "code": -32601,
+     "message": "Method not found"
+    },
+    "id": 7,
+    "jsonrpc": "2.0"
+   }
+  },
+  "2025-11-25": {
+   "1": {
+    "id": 1,
+    "jsonrpc": "2.0",
+    "result": {
+     "capabilities": {
+      "tools": {
+       "listChanged": false
+      }
+     },
+     "protocolVersion": "2025-06-18",
+     "serverInfo": {
+      "name": "videoprompter",
+      "version": "<version>"
+     }
+    }
+   },
+   "10": {
+    "id": 10,
+    "jsonrpc": "2.0",
+    "result": {
+     "content": [
+      {
+       "text": {
+        "ok": true,
+        "result": {
+         "camera": {
+          "view": "off"
+         },
+         "mode": "manual",
+         "recording": {
+          "active": false
+         },
+         "running": true,
+         "selected": {
+          "id": "s-1",
+          "title": "Fixture script"
+         },
+         "speed": 120,
+         "state": "stopped",
+         "version": "<volatile>",
+         "zoom": 100
+        }
+       },
+       "type": "text"
+      }
+     ],
+     "isError": false
+    }
+   },
+   "11": {
+    "id": 11,
+    "jsonrpc": "2.0",
+    "result": {
+     "content": [
+      {
+       "text": {
+        "ok": true,
+        "result": {
+         "id": "s-3",
+         "repeated": false,
+         "title": "fixture"
+        }
+       },
+       "type": "text"
+      }
+     ],
+     "isError": false
+    }
+   },
+   "12": {
+    "id": 12,
+    "jsonrpc": "2.0",
+    "result": {
+     "content": [
+      {
+       "text": {
+        "error": {
+         "code": "not_found",
+         "message": "No script with that id or exact title. Use script list."
+        },
+        "ok": false
+       },
+       "type": "text"
+      }
+     ],
+     "isError": true
+    }
+   },
+   "13": {
+    "id": 13,
+    "jsonrpc": "2.0",
+    "result": {
+     "content": [
+      {
+       "text": {
+        "ok": true,
+        "result": {
+         "mirror": "off",
+         "speed": 150,
+         "textSize": 48
+        }
+       },
+       "type": "text"
+      }
+     ],
+     "isError": false
+    }
+   },
+   "2": {
+    "id": 2,
+    "jsonrpc": "2.0",
+    "result": {
+     "tools": [
+      {
+       "description": "Report app, presenter, camera and recording state without launching.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+       },
+       "name": "status"
+      },
+      {
+       "description": "List library scripts.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+       },
+       "name": "script_list"
+      },
+      {
+       "description": "Return a script's Markdown text, folder and tags.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "script": {
+          "description": "Script id or exact title",
+          "type": "string"
+         }
+        },
+        "required": [
+         "script"
+        ],
+        "type": "object"
+       },
+       "name": "script_read"
+      },
+      {
+       "description": "Create a script from Markdown text and select it, once per request id.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "folder": {
+          "description": "Folder id or exact name to create the script in",
+          "type": "string"
+         },
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         },
+         "text": {
+          "description": "Markdown text. On the command line, - reads standard input",
+          "type": "string"
+         },
+         "title": {
+          "description": "Title; defaults to Untitled Script",
+          "type": "string"
+         }
+        },
+        "required": [
+         "text"
+        ],
+        "type": "object"
+       },
+       "name": "script_create"
+      },
+      {
+       "description": "Import a file, keeping Markdown linked.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "path": {
+          "description": "path",
+          "type": "string"
+         },
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         }
+        },
+        "required": [
+         "path"
+        ],
+        "type": "object"
+       },
+       "name": "script_import"
+      },
+      {
+       "description": "Select a script by id or exact title.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "script": {
+          "description": "script",
+          "type": "string"
+         },
+         "show": {
+          "description": "show",
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "script"
+        ],
+        "type": "object"
+       },
+       "name": "script_open"
+      },
+      {
+       "description": "Rename a script.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         },
+         "script": {
+          "description": "Script id or exact title",
+          "type": "string"
+         },
+         "title": {
+          "description": "New title",
+          "type": "string"
+         }
+        },
+        "required": [
+         "script",
+         "title"
+        ],
+        "type": "object"
+       },
+       "name": "script_rename"
+      },
+      {
+       "description": "Replace a script's tags; none clears them.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         },
+         "script": {
+          "description": "Script id or exact title",
+          "type": "string"
+         },
+         "tags": {
+          "description": "Comma separated tags, or none",
+          "type": "string"
+         }
+        },
+        "required": [
+         "script",
+         "tags"
+        ],
+        "type": "object"
+       },
+       "name": "script_tag"
+      },
+      {
+       "description": "Move a script to a folder, or to All Scripts with none.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "folder": {
+          "description": "Folder id or exact name, or none for All Scripts",
+          "type": "string"
+         },
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         },
+         "script": {
+          "description": "Script id or exact title",
+          "type": "string"
+         }
+        },
+        "required": [
+         "script",
+         "folder"
+        ],
+        "type": "object"
+       },
+       "name": "script_move"
+      },
+      {
+       "description": "Duplicate a script and select the copy, once per request id.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         },
+         "script": {
+          "description": "Script id or exact title",
+          "type": "string"
+         }
+        },
+        "required": [
+         "script"
+        ],
+        "type": "object"
+       },
+       "name": "script_duplicate"
+      },
+      {
+       "description": "Save a script's Markdown to a file; never replaces one unless asked.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "path": {
+          "description": "Destination file",
+          "type": "string"
+         },
+         "replace": {
+          "description": "Replace an existing file; also requires --yes",
+          "type": "boolean"
+         },
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         },
+         "script": {
+          "description": "Script id or exact title",
+          "type": "string"
+         },
+         "yes": {
+          "description": "Confirm replacing an existing file",
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "script",
+         "path"
+        ],
+        "type": "object"
+       },
+       "name": "script_export"
+      },
+      {
+       "description": "Move a script to Recently Deleted, where script restore brings it back.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         },
+         "script": {
+          "description": "Script id or exact title",
+          "type": "string"
+         },
+         "yes": {
+          "description": "Confirms this significant action",
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "script",
+         "yes"
+        ],
+        "type": "object"
+       },
+       "name": "script_delete"
+      },
+      {
+       "description": "List scripts in Recently Deleted.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+       },
+       "name": "script_trash"
+      },
+      {
+       "description": "Restore a script from Recently Deleted.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         },
+         "script": {
+          "description": "Deleted script id or exact title",
+          "type": "string"
+         }
+        },
+        "required": [
+         "script"
+        ],
+        "type": "object"
+       },
+       "name": "script_restore"
+      },
+      {
+       "description": "List library folders.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+       },
+       "name": "folder_list"
+      },
+      {
+       "description": "Create a folder, once per request id.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "name": {
+          "description": "Folder name",
+          "type": "string"
+         },
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         }
+        },
+        "required": [
+         "name"
+        ],
+        "type": "object"
+       },
+       "name": "folder_create"
+      },
+      {
+       "description": "Rename a folder.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "folder": {
+          "description": "Folder id or exact name",
+          "type": "string"
+         },
+         "name": {
+          "description": "New name",
+          "type": "string"
+         },
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         }
+        },
+        "required": [
+         "folder",
+         "name"
+        ],
+        "type": "object"
+       },
+       "name": "folder_rename"
+      },
+      {
+       "description": "Present a script without taking focus.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "script": {
+          "description": "script",
+          "type": "string"
+         },
+         "show": {
+          "description": "show",
+          "type": "boolean"
+         }
+        },
+        "required": [],
+        "type": "object"
+       },
+       "name": "present"
+      },
+      {
+       "description": "Close the presenter and pause following.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+       },
+       "name": "presenter_close"
+      },
+      {
+       "description": "Pause the presented script.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+       },
+       "name": "pause"
+      },
+      {
+       "description": "Resume the presented script. Automatic scroll honours Start delay (3 seconds by default); state is starting with countdown seconds until running.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+       },
+       "name": "resume"
+      },
+      {
+       "description": "Reset the reading position.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+       },
+       "name": "back_to_start"
+      },
+      {
+       "description": "Move the reading position to the next passage.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         }
+        },
+        "required": [],
+        "type": "object"
+       },
+       "name": "next_passage"
+      },
+      {
+       "description": "Move the reading position to the previous passage.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         }
+        },
+        "required": [],
+        "type": "object"
+       },
+       "name": "previous_passage"
+      },
+      {
+       "description": "Move the reading position to a word number, as status counts them.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "word": {
+          "description": "Word number, from 1",
+          "maximum": 10000000,
+          "minimum": 1,
+          "type": "integer"
+         }
+        },
+        "required": [
+         "word"
+        ],
+        "type": "object"
+       },
+       "name": "seek"
+      },
+      {
+       "description": "Set tracking mode.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "mode": {
+          "description": "mode",
+          "enum": [
+           "voice",
+           "manual"
+          ],
+          "type": "string"
+         }
+        },
+        "required": [
+         "mode"
+        ],
+        "type": "object"
+       },
+       "name": "set_mode"
+      },
+      {
+       "description": "Set the interface zoom percentage.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "zoom": {
+          "description": "zoom",
+          "enum": [
+           100,
+           110,
+           125,
+           150,
+           175,
+           200
+          ],
+          "type": "integer"
+         }
+        },
+        "required": [
+         "zoom"
+        ],
+        "type": "object"
+       },
+       "name": "set_zoom"
+      },
+      {
+       "description": "Report every presenter setting that settings set can change.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+       },
+       "name": "settings_get"
+      },
+      {
+       "description": "Change presenter settings, as the Settings panel does. Give at least one.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "alignment": {
+          "description": "Text alignment",
+          "enum": [
+           "left",
+           "centre",
+           "center",
+           "right"
+          ],
+          "type": "string"
+         },
+         "backgroundColour": {
+          "description": "Background colour as #RRGGBB",
+          "type": "string"
+         },
+         "backgroundDarkness": {
+          "description": "Backdrop opacity percentage for the current view; at most 90 over the camera",
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "followRepeats": {
+          "description": "Voice follows you back when you repeat earlier words",
+          "enum": [
+           "on",
+           "off"
+          ],
+          "type": "string"
+         },
+         "font": {
+          "description": "Presenter font; settings get lists the choices",
+          "type": "string"
+         },
+         "highlightWord": {
+          "description": "Highlight the active word",
+          "enum": [
+           "on",
+           "off"
+          ],
+          "type": "string"
+         },
+         "language": {
+          "description": "Script language: Automatic, English, Spanish, French, German, Italian, Dutch or Portuguese",
+          "type": "string"
+         },
+         "lineSpacing": {
+          "description": "Line spacing percentage",
+          "maximum": 50,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "microphone": {
+          "description": "Voice microphone id from microphone list, or none",
+          "type": "string"
+         },
+         "microphoneVolume": {
+          "description": "Voice microphone gain percentage",
+          "maximum": 400,
+          "minimum": 25,
+          "type": "integer"
+         },
+         "mirror": {
+          "description": "Mirror left to right for teleprompter glass",
+          "enum": [
+           "on",
+           "off"
+          ],
+          "type": "string"
+         },
+         "mirrorVertical": {
+          "description": "Mirror text top to bottom",
+          "enum": [
+           "on",
+           "off"
+          ],
+          "type": "string"
+         },
+         "paragraphSpacing": {
+          "description": "Paragraph spacing percentage",
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "readingLine": {
+          "description": "Reading line position as a percentage of the height",
+          "maximum": 85,
+          "minimum": 10,
+          "type": "integer"
+         },
+         "readingLineVisibility": {
+          "description": "Reading band opacity percentage; 0 hides it",
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "rotation": {
+          "description": "Text rotation in degrees",
+          "enum": [
+           0,
+           180
+          ],
+          "type": "integer"
+         },
+         "speechEngine": {
+          "description": "Mac Voice recogniser (Parakeet pair with automatic Apple backup)",
+          "enum": [
+           "parakeet",
+           "apple"
+          ],
+          "type": "string"
+         },
+         "speed": {
+          "description": "Manual speed in words per minute",
+          "maximum": 300,
+          "minimum": 20,
+          "type": "integer"
+         },
+         "stageDirections": {
+          "description": "Show bracketed stage directions",
+          "enum": [
+           "on",
+           "off"
+          ],
+          "type": "string"
+         },
+         "textColour": {
+          "description": "Text colour as #RRGGBB",
+          "type": "string"
+         },
+         "textSize": {
+          "description": "Presenter text size in points",
+          "maximum": 120,
+          "minimum": 18,
+          "type": "integer"
+         },
+         "textVisibility": {
+          "description": "Text opacity percentage",
+          "maximum": 100,
+          "minimum": 20,
+          "type": "integer"
+         },
+         "textWidth": {
+          "description": "Script column width as a percentage of the presenter",
+          "maximum": 100,
+          "minimum": 30,
+          "type": "integer"
+         },
+         "weight": {
+          "description": "Text weight",
+          "enum": [
+           "regular",
+           "bold"
+          ],
+          "type": "string"
+         }
+        },
+        "required": [],
+        "type": "object"
+       },
+       "name": "settings_set"
+      },
+      {
+       "description": "List saved settings.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+       },
+       "name": "preset_list"
+      },
+      {
+       "description": "Apply saved settings by id or exact name.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "preset": {
+          "description": "Saved settings id or exact name",
+          "type": "string"
+         }
+        },
+        "required": [
+         "preset"
+        ],
+        "type": "object"
+       },
+       "name": "preset_apply"
+      },
+      {
+       "description": "Save the current settings under a name, once per request id.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "name": {
+          "description": "Name for these settings",
+          "type": "string"
+         },
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         }
+        },
+        "required": [
+         "name"
+        ],
+        "type": "object"
+       },
+       "name": "preset_save"
+      },
+      {
+       "description": "List cameras with the view, mirroring, rotation and framing guides.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+       },
+       "name": "camera_list"
+      },
+      {
+       "description": "Choose the camera by id or exact name.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "camera": {
+          "description": "Camera id or exact name from camera list",
+          "type": "string"
+         }
+        },
+        "required": [
+         "camera"
+        ],
+        "type": "object"
+       },
+       "name": "camera_select"
+      },
+      {
+       "description": "Show or hide the camera behind the script, mirror or rotate it. Give at least one.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "mirror": {
+          "description": "Mirror the camera picture",
+          "enum": [
+           "on",
+           "off"
+          ],
+          "type": "string"
+         },
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         },
+         "rotation": {
+          "description": "Camera rotation in degrees, or auto",
+          "enum": [
+           "0",
+           "90",
+           "180",
+           "270",
+           "auto"
+          ],
+          "type": "string"
+         },
+         "view": {
+          "description": "off: script only; on: script over the camera; only: camera alone",
+          "enum": [
+           "off",
+           "on",
+           "only"
+          ],
+          "type": "string"
+         }
+        },
+        "required": [],
+        "type": "object"
+       },
+       "name": "camera_set"
+      },
+      {
+       "description": "Set framing guides for the selected camera. Give at least one.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "centreCross": {
+          "description": "Centre cross",
+          "enum": [
+           "on",
+           "off"
+          ],
+          "type": "string"
+         },
+         "centreTarget": {
+          "description": "Centre target",
+          "enum": [
+           "on",
+           "off"
+          ],
+          "type": "string"
+         },
+         "colour": {
+          "description": "Guide colour as #RRGGBB",
+          "type": "string"
+         },
+         "falseColour": {
+          "description": "Colour the picture by brightness band",
+          "enum": [
+           "on",
+           "off"
+          ],
+          "type": "string"
+         },
+         "marker": {
+          "description": "Frame marker shape such as 9:16, 16:9, 4:5, 1:1, 4:3 or any W:H, or off",
+          "type": "string"
+         },
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         },
+         "shade": {
+          "description": "Darkening outside the frame marker, as a percentage",
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "thirds": {
+          "description": "Rule of thirds",
+          "enum": [
+           "on",
+           "off"
+          ],
+          "type": "string"
+         },
+         "visibility": {
+          "description": "Guide opacity percentage; 0 hides them",
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "zebraLevel": {
+          "description": "Zebra level in IRE",
+          "maximum": 100,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "zebraRange": {
+          "description": "Zebra range \u00b1 IRE around the level; 0 means level and above",
+          "maximum": 10,
+          "minimum": 0,
+          "type": "integer"
+         },
+         "zebras": {
+          "description": "Zebra stripes over parts of the picture that are too bright",
+          "enum": [
+           "on",
+           "off"
+          ],
+          "type": "string"
+         }
+        },
+        "required": [],
+        "type": "object"
+       },
+       "name": "camera_guides"
+      },
+      {
+       "description": "List microphones for Voice and for recording.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {},
+        "required": [],
+        "type": "object"
+       },
+       "name": "microphone_list"
+      },
+      {
+       "description": "Start recording the shown camera and microphone; returns a recording id and needs --yes.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         },
+         "yes": {
+          "description": "Confirms this significant action",
+          "type": "boolean"
+         }
+        },
+        "required": [
+         "yes"
+        ],
+        "type": "object"
+       },
+       "name": "record_start"
+      },
+      {
+       "description": "Stop recording with its recording id or --force, and report the saved file.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "force": {
+          "description": "Stop any active recording",
+          "type": "boolean"
+         },
+         "recording": {
+          "description": "Recording id returned by record start",
+          "type": "string"
+         },
+         "requestId": {
+          "description": "Retry key: a repeated id returns the first result instead of acting again",
+          "type": "string"
+         }
+        },
+        "required": [],
+        "type": "object"
+       },
+       "name": "record_stop"
+      },
+      {
+       "description": "Set recording quality, microphone and audio format while not recording. Give at least one.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "floatAudio": {
+          "description": "32-bit float audio",
+          "enum": [
+           "on",
+           "off"
+          ],
+          "type": "string"
+         },
+         "microphone": {
+          "description": "Recording microphone id from microphone list, or default",
+          "type": "string"
+         },
+         "quality": {
+          "description": "standard: H.264; high: HEVC; edit: ProRes 422",
+          "enum": [
+           "standard",
+           "high",
+           "edit"
+          ],
+          "type": "string"
+         }
+        },
+        "required": [],
+        "type": "object"
+       },
+       "name": "record_set"
+      },
+      {
+       "description": "Send and open a Mac library script on the iPad.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "script": {
+          "description": "Script id or exact title",
+          "type": "string"
+         }
+        },
+        "required": [
+         "script"
+        ],
+        "type": "object"
+       },
+       "name": "ipad_send"
+      },
+      {
+       "description": "Change the iPad's reading appearance.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "flip": {
+          "description": "flip",
+          "enum": [
+           "on",
+           "off"
+          ],
+          "type": "string"
+         },
+         "mirror": {
+          "description": "mirror",
+          "enum": [
+           "on",
+           "off"
+          ],
+          "type": "string"
+         },
+         "size": {
+          "description": "size",
+          "maximum": 120,
+          "minimum": 18,
+          "type": "number"
+         },
+         "width": {
+          "description": "width",
+          "maximum": 1,
+          "minimum": 0.3,
+          "type": "number"
+         }
+        },
+        "required": [],
+        "type": "object"
+       },
+       "name": "ipad_look"
+      },
+      {
+       "description": "Apply an iPad preset.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "name": {
+          "description": "name",
+          "type": "string"
+         }
+        },
+        "required": [
+         "name"
+        ],
+        "type": "object"
+       },
+       "name": "ipad_preset"
+      },
+      {
+       "description": "Choose voice following source.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "source": {
+          "description": "source",
+          "enum": [
+           "mac",
+           "ipad",
+           "off"
+          ],
+          "type": "string"
+         }
+        },
+        "required": [
+         "source"
+        ],
+        "type": "object"
+       },
+       "name": "ipad_voice"
+      },
+      {
+       "description": "Choose the iPad picture mode and quality.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "mode": {
+          "description": "mode",
+          "enum": [
+           "off",
+           "behind",
+           "monitor"
+          ],
+          "type": "string"
+         },
+         "priority": {
+          "description": "priority",
+          "enum": [
+           "realtime",
+           "sharp"
+          ],
+          "type": "string"
+         }
+        },
+        "required": [
+         "mode"
+        ],
+        "type": "object"
+       },
+       "name": "ipad_picture"
+      },
+      {
+       "description": "Set clean screen on the iPad.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "value": {
+          "description": "value",
+          "enum": [
+           "on",
+           "off"
+          ],
+          "type": "string"
+         }
+        },
+        "required": [
+         "value"
+        ],
+        "type": "object"
+       },
+       "name": "ipad_clean"
+      },
+      {
+       "description": "Drive Video Prompter on an iPad linked by USB-C or paired Wi-Fi, then report its scripts and presenter. With no options it only reports.",
+       "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+         "close": {
+          "description": "Close the iPad's presenter",
+          "type": "boolean"
+         },
+         "mode": {
+          "description": "Tracking mode",
+          "enum": [
+           "voice",
+           "manual"
+          ],
+          "type": "string"
+         },
+         "move": {
+          "description": "Back to the start, or to the next or previous passage",
+          "enum": [
+           "start",
+           "next",
+           "previous"
+          ],
+          "type": "string"
+         },
+         "present": {
+          "description": "Open this script on the iPad, by id or exact title from the iPad's own list",
+          "type": "string"
+         },
+         "run": {
+          "description": "Start or pause reading",
+          "enum": [
+           "on",
+           "off"
+          ],
+          "type": "string"
+         },
+         "speed": {
+          "description": "Manual speed in words per minute",
+          "maximum": 300,
+          "minimum": 20,
+          "type": "integer"
+         },
+         "word": {
+          "description": "Move the reading position to this word number",
+          "maximum": 10000000,
+          "minimum": 1,
+          "type": "integer"
+         }
+        },
+        "required": [],
+        "type": "object"
+       },
+       "name": "ipad"
+      }
+     ]
+    }
+   },
+   "3": {
+    "id": 3,
+    "jsonrpc": "2.0",
+    "result": {}
+   },
+   "4": {
+    "id": 4,
+    "jsonrpc": "2.0",
+    "result": {
+     "content": [
+      {
+       "text": {
+        "ok": true,
+        "result": {
+         "scripts": [
+          {
+           "id": "s-1",
+           "title": "Fixture script"
+          },
+          {
+           "id": "s-2",
+           "title": "Second fixture"
+          }
+         ]
+        }
+       },
+       "type": "text"
+      }
+     ],
+     "isError": false
+    }
+   },
+   "5": {
+    "id": 5,
+    "jsonrpc": "2.0",
+    "result": {
+     "content": [
+      {
+       "text": {
+        "error": {
+         "code": "usage",
+         "message": "Invalid --word. Valid values: a whole number from 1 to 10000000"
+        },
+        "ok": false
+       },
+       "type": "text"
+      }
+     ],
+     "isError": true
+    }
+   },
+   "6": {
+    "id": 6,
+    "jsonrpc": "2.0",
+    "result": {
+     "content": [
+      {
+       "text": "Unknown tool",
+       "type": "text"
+      }
+     ],
+     "isError": true
+    }
+   },
+   "7": {
+    "error": {
+     "code": -32601,
+     "message": "Method not found"
+    },
+    "id": 7,
+    "jsonrpc": "2.0"
+   }
+  }
+ },
+ "revision": "c16c62dc78b1f5e9ae03d57c5e66edbf98268a92"
+}
