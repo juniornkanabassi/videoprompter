@@ -97,7 +97,7 @@ public enum ControlCLI {
   /// May reach another device or the network: the iPad link; speech assets macOS or the recogniser can download
   /// when Voice starts or its language or engine changes; and library or file writes, which iCloud Drive syncs when
   /// the library (or an export path) is kept there.
-  static let openWorld: Set<String> = ["settings_set", "set_mode", "preset_apply", "present", "resume",
+  static let openWorld: Set<String> = ["settings_set", "set_mode", "preset_apply", "preset_save", "present", "resume",
     "script_create", "script_import", "script_rename", "script_tag", "script_move", "script_duplicate", "script_export",
     "script_delete", "script_restore", "folder_create", "folder_rename"]
   /// MCP title and annotations per tool, kept beside the legacy tool list so its entries stay unchanged.
