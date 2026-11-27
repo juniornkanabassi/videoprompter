@@ -4,6 +4,15 @@ Video Prompter's release notes for its command line and MCP interface. Earlier r
 
 ## [Unreleased]
 
+## [3.2.1] - 2026-11-27
+
+Maturity α. Installer fix only; the app, CLI and MCP interface are unchanged apart from the version number.
+
+### Fixed
+
+- `install.sh`: Ctrl-C, a closed terminal or a TERM while the old app is moved aside no longer leaves `/Applications/JuniorOS Apps/Video Prompter.app` missing. The previous app is put back, and an unverified new copy is removed first. SIGKILL and power loss still cannot be caught; the previous app then stays in `.Video Prompter previous.*` beside it.
+- `install.sh`: a failed rollback now says so and names where the previous app is kept, instead of always printing "the previous app was restored". A first install that fails no longer claims a previous app was restored. A failed step still exits 1; an interrupted run now exits 130 instead of dying on the signal.
+
 ## [3.2.0] - 2026-11-27
 
 Maturity α. Brings the installed Alpha (`alpha/morning-safe`, 03ee9e3) and the tested iPad Control parity line (`alpha/3.1-speed-parity`, 15ac56f) into main on top of 3.1.0. Voice follow is unchanged from 3.0.0 (the passage recovery tried on the Alpha branches was rejected and is not included).

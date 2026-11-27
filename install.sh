@@ -22,8 +22,33 @@ WORK=$(mktemp -d "$INSTALL_ROOT/.videoprompter-install.XXXXXX")
 STAGE="$WORK/Video Prompter.app"
 BACKUP=""  # set only once this run has moved the previous app into a folder it created itself
 CLI_STAGE="$BIN_DIR/.videoprompter.$$"
+COMMITTED=0  # 1 once the new app is verified and the command link points at it
 cleanup() { rm -rf "$WORK"; rm -f "$CLI_STAGE"; }
+# Puts the previous app back and says truthfully whether that worked. Callers remove a new app first.
+restore_previous() {
+  if [[ -z "$BACKUP" ]]; then print -u2 "$1."; return 0; fi
+  if [[ ! -e "$DEST" && -e "$BACKUP" ]] && /bin/mv "$BACKUP" "$DEST"; then
+    /bin/rmdir "$BACKUP_DIR" 2>/dev/null || true
+    print -u2 "$1; the previous app was restored."
+  else
+    print -u2 "$1, and the previous app could not be restored. It is kept at $BACKUP; move it back to $DEST."
+  fi
+}
+# Ctrl-C, a closed terminal or a TERM between the two renames must not leave the app path empty.
+# shortcut: SIGKILL or power loss cannot be caught; the previous app then stays in .Video Prompter previous.*
+on_signal() {
+  trap '' INT TERM HUP
+  if (( ! COMMITTED )) && [[ -n "$BACKUP" && -e "$BACKUP" ]]; then
+    # The staged bundle has gone only once it was moved into place, so this removes the new, unverified copy, never the old one.
+    [[ -e "$STAGE" || ! -e "$DEST" ]] || /bin/rm -rf "$DEST" || true
+    restore_previous 'Install interrupted'
+  elif [[ -n "$BACKUP" && -e "$BACKUP" ]]; then
+    print -u2 "Install interrupted after Video Prompter $ACTUAL_VERSION was installed. Remnants of the previous app may remain at $BACKUP."
+  fi
+  exit 130
+}
 trap cleanup EXIT
+trap on_signal INT TERM HUP
 /usr/bin/ditto -x -k --sequesterRsrc "$ARCHIVE" "$WORK"
 [[ ! -L "$STAGE" && -d "$STAGE" ]] || { print -u2 'Archive does not contain a real Video Prompter.app bundle at its root.'; exit 1; }
 ACTUAL_ID=$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$STAGE/Contents/Info.plist")
@@ -44,22 +69,20 @@ if [[ -e "$DEST" ]]; then
   /bin/mv "$DEST" "$BACKUP" || { /bin/rmdir "$BACKUP_DIR"; print -u2 'Could not move the previous app aside; nothing changed.'; exit 1; }
 fi
 if ! /bin/mv "$STAGE" "$DEST"; then
-  [[ -z "$BACKUP" || ! -e "$BACKUP" ]] || { /bin/mv "$BACKUP" "$DEST" && /bin/rmdir "$BACKUP_DIR"; }
-  print -u2 'Install failed; the previous app was restored.'
+  restore_previous 'Install failed'
   exit 1
 fi
 if ! /usr/bin/codesign --verify --strict "$DEST"; then
-  /bin/rm -rf "$DEST"
-  [[ -z "$BACKUP" || ! -e "$BACKUP" ]] || { /bin/mv "$BACKUP" "$DEST" && /bin/rmdir "$BACKUP_DIR"; }
-  print -u2 'Installed signature verification failed; the previous app was restored.'
+  /bin/rm -rf "$DEST" || true
+  restore_previous 'Installed signature verification failed'
   exit 1
 fi
 if ! /bin/mv -f "$CLI_STAGE" "$CLI_LINK"; then
-  /bin/rm -rf "$DEST"
-  [[ -z "$BACKUP" || ! -e "$BACKUP" ]] || { /bin/mv "$BACKUP" "$DEST" && /bin/rmdir "$BACKUP_DIR"; }
-  print -u2 'CLI setup failed; the previous app was restored.'
+  /bin/rm -rf "$DEST" || true
+  restore_previous 'CLI setup failed'
   exit 1
 fi
+COMMITTED=1
 # The new app is installed and verified, so the previous copy is deleted outright (Junior's rule, 6 Nov 2026).
 # Moving it to the Bin made AppCleaner offer to remove the app's real settings after every update.
 if [[ -n "$BACKUP" && -e "$BACKUP" ]] && ! { /bin/rm -rf "$BACKUP" && /bin/rmdir "$BACKUP_DIR"; }; then
