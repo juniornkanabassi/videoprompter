@@ -4,6 +4,31 @@ Video Prompter's release notes for its command line and MCP interface. Earlier r
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-11-27
+
+Maturity α. Brings the installed Alpha (`alpha/morning-safe`, 03ee9e3) and the tested iPad Control parity line (`alpha/3.1-speed-parity`, 15ac56f) into main on top of 3.1.0. Voice follow is unchanged from 3.0.0 (the passage recovery tried on the Alpha branches was rejected and is not included).
+
+### Added
+
+- iPad Control: Channel choice (Left, Right, Both) for a multi-channel Mac mic, and Microphone volume for the Mac mic, applied to a listening relay at once.
+- iPad Control Guides menu: centre cross or dot, guide colour, guide strength and darken outside frame. An older iPad that does not report them keeps the old menu.
+- Text panel: Weight, Alignment, Text colour and Stage directions on the Mac presenter, iPad Control and the iPad.
+- Library editor: uses the presenter's font and spacing, full width by default, with keyboard-focusable handles on each column edge to narrow or widen the text (Text column menu in Writing settings).
+- App icons: orange, blue and white by release channel.
+- CLI/MCP `status`: `invisibleWindows: true` for an `--agent-screen` copy; `camera` status adds `selectedDevicePresent` and `backAfterDriverRestart`.
+
+### Changed
+
+- Presenter edit box: the camera shows through at reading darkness, with a reading halo and a scrim that keeps editable text readable over a bright frame; no zebras or false colour while editing; Cancel and Save always fit at 200%.
+- "Editor font" defaults to "Same as presenter"; a saved Lexend Deca default migrates once.
+- Build: conflicting channel and alpha or beta flags are refused.
+- Packaged check finds the hidden launcher under `~/JuniorOS` and accepts Alpha, Beta and development bundles.
+
+### Fixed
+
+- Camera: a camera input that disappears (for example after a capture driver restart) is released and reattached when macOS returns it, also after a take lets go; a failed reattach is retried; only the shared recorder holds the shared session's inputs.
+- Editor: blank lines add and remove exactly one line break; Select All then Delete empties the file; no edit drops a code fence; Windows (CRLF) files keep their line endings; typing after an empty code block starts a paragraph; an edit from a paragraph into a `~~~` block no longer crashes.
+
 ## [3.1.0] - 2026-11-27
 
 Maturity α.
