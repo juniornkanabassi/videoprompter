@@ -91,7 +91,9 @@ done
 # Hardened runtime only loads Sparkle when it shares the app's Team ID. A local identity (ReadAlong Dev or ad hoc) has
 # none, so only those builds turn library validation off; Developer ID builds keep it.
 if (( ! DEVELOPER_ID_AVAILABLE )); then
-  /usr/libexec/PlistBuddy -c "Add :com.apple.security.cs.disable-library-validation bool true" "$ENTITLEMENTS"
+  # Already in the entitlements now (for Blackmagic's framework); add it only if a branch lacks it.
+  /usr/libexec/PlistBuddy -c "Print :com.apple.security.cs.disable-library-validation" "$ENTITLEMENTS" >/dev/null 2>&1 \
+    || /usr/libexec/PlistBuddy -c "Add :com.apple.security.cs.disable-library-validation bool true" "$ENTITLEMENTS"
 fi
 /usr/bin/codesign "${SIGN_FLAGS[@]}" --entitlements "$ENTITLEMENTS" "$APP"
 /usr/bin/codesign --verify --deep --strict "$APP"
