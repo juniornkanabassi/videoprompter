@@ -217,6 +217,8 @@ struct CameraReconnect: Equatable {
     guard uid != attachedUID || reconnect.forces(uid, attached: attachedUID, takeInProgress: takeInProgress) else { return }
     let session = self.session
     let device = uid.flatMap { AVCaptureDevice(uniqueID: $0) }
+    // A DeckLink input serves one client: the HDMI tally lets go of this one before an input for it exists.
+    if holders.count > 0 { HDMITimecodeTally.shared.appCamera(device?.localizedName) }
     let input = CaptureAccess.mayUse(.video) ? device.flatMap { try? CaptureAccess.deviceInput($0, media: .video) } : nil
     // Remember the camera only once it is really attached: selected before access was granted,
     // the input fails, and remembering it anyway left the picture black until relaunch.
@@ -224,8 +226,6 @@ struct CameraReconnect: Equatable {
     attachedUID = input != nil && AVCaptureDevice.authorizationStatus(for: .video) == .authorized ? uid : nil
     reconnect.selected(uid, attached: attachedUID != nil)
     let running = holders.count > 0
-    // A DeckLink input serves one client: the HDMI tally lets go of this one before the picture takes it.
-    if running { HDMITimecodeTally.shared.appCamera(device?.localizedName) }
     let exposure = self.exposure, auto = self.auto
     let probe = self.probe
     queue.async {
@@ -331,7 +331,8 @@ struct CameraReconnect: Equatable {
         session.stopRunning()
       }
       // Stopped and the card free again: the tally may read every input.
-      if !on { Task { @MainActor in HDMITimecodeTally.shared.appCamera(nil) } }
+      // Only if nothing started again meanwhile: a late stop must not hand back a camera in use.
+      if !on { Task { @MainActor in if SharedCameraSession.shared.holderCount == 0 { HDMITimecodeTally.shared.appCamera(nil) } } }
     }
   }
 }

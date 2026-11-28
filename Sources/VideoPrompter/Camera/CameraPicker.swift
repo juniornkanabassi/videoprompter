@@ -354,6 +354,7 @@ struct CameraPickerList: View {
       shared.reconfigure { CameraPreviewConnection.connect(layer, to: $0, mirrored: mirrored) }
     case .dedicated(let uid):
       let current = generation
+      HDMITimecodeTally.shared.pickerCamera(AVCaptureDevice(uniqueID: uid)?.localizedName) // before its session opens
       feed = makeFeed(uid, layer, mirrored) { [weak self] in
         Task { @MainActor in self?.frameArrived(current) }
       }
@@ -383,7 +384,11 @@ struct CameraPickerList: View {
       shared.release()
       done?()
     case (.dedicated, _):
-      feed?.stop { if let done { Task { @MainActor in done() } } }
+      let ended = generation
+      feed?.stop { Task { @MainActor in
+        if self.generation == ended { HDMITimecodeTally.shared.pickerCamera(nil) } // closed, and no newer preview
+        done?()
+      } }
       feed = nil
     default:
       done?()

@@ -18,7 +18,11 @@ import PrompterCore
 
   private var tally = TimecodeTally()
   private var appUses: String?
-  private var reading = false
+  /// The camera picker's live thumbnail, a second AVFoundation session of its own.
+  private var pickerUses: String?
+  /// The input actually open, which can differ from the setting after it changes.
+  private var opened: String?
+  private var reading: Bool { opened != nil }
   private var lastAttempt: TimeInterval = -.infinity
   private var timer: Timer?
   private var note = "off"
@@ -43,7 +47,19 @@ import PrompterCore
   /// or nil when it shows nothing. Called before the picture's session starts, so the input is free in time.
   func appCamera(_ deviceName: String?) {
     appUses = deviceName.map(Self.deckLinkName)
-    if reading, appUses == configuredInput { close("left for the app's camera picture") }
+    yieldIfNeeded()
+  }
+
+  /// The camera picker is about to preview `deviceName` in its own session, or has stopped (nil).
+  func pickerCamera(_ deviceName: String?) {
+    pickerUses = deviceName.map(Self.deckLinkName)
+    yieldIfNeeded()
+  }
+
+  private var blocked: Set<String> { Set([appUses, pickerUses].compactMap { $0 }) }
+
+  private func yieldIfNeeded() {
+    if let opened, blocked.contains(opened) { close("left for the app's camera picture") }
   }
 
   /// AVFoundation calls a DeckLink input "Blackmagic Cam A"; the DeckLink driver calls it "Cam A".
@@ -54,12 +70,13 @@ import PrompterCore
   private func tick() {
     let now = ProcessInfo.processInfo.systemUptime
     let wanted = Headless.shared.active ? nil : configuredInput
-    if reading, wanted == nil || wanted == appUses { close(wanted == nil ? "off" : "left for the app's camera picture") }
+    if let opened, opened != wanted { close(wanted == nil ? "off" : "setting changed") }
+    yieldIfNeeded()
     // Busy (OBS has it) or missing: try again every 5 s; an attempt on a busy input changes nothing.
-    if !reading, let wanted, wanted != appUses, now - lastAttempt > 5 {
+    if !reading, let wanted, !blocked.contains(wanted), now - lastAttempt > 5 {
       lastAttempt = now
       let result = wanted.withCString { dltc_start($0, hdmiTimecodeReport, nil) }
-      reading = result == 1
+      opened = result == 1 ? wanted : nil
       note = result == 1 ? "reading" : result < 0 ? "Blackmagic Desktop Video is not installed" : "\(wanted) is busy or missing"
     }
     let next = reading ? tally.state(at: now) : .noTimecode
@@ -70,7 +87,7 @@ import PrompterCore
 
   private func close(_ why: String) {
     dltc_stop()
-    reading = false; tally = TimecodeTally(); note = why
+    opened = nil; tally = TimecodeTally(); note = why
   }
 
   fileprivate func report(timecode: String?, signal: Bool, at time: TimeInterval) {

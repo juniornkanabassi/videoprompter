@@ -62,6 +62,31 @@ final class TimecodeTallyTests: XCTestCase {
     XCTAssertEqual(tally.state(at: t), .freeRunning)
   }
 
+  func testOneMissingFrameDuringATakeKeepsREC() {
+    var tally = TimecodeTally()
+    var t = still(&tally, "00:00:01:00", from: 0, seconds: 1)
+    t = frames(&tally, from: t, seconds: 1, firstFrame: 30)
+    tally.observe(nil, at: t)
+    t = frames(&tally, from: t + 1.0 / 30, seconds: 1, firstFrame: 61)
+    XCTAssertEqual(tally.state(at: t), .recording)
+  }
+
+  func testCodeThatReturnsStandingStillIsNotATake() {
+    var tally = TimecodeTally()
+    var t: TimeInterval = 0
+    while t < 1.5 { tally.observe(nil, at: t); t += 0.25 }
+    t = still(&tally, "00:10:00:00", from: t, seconds: 1)
+    XCTAssertEqual(tally.state(at: t), .standby)
+  }
+
+  func testSilenceDoesNotCountAsMissing() {
+    var tally = TimecodeTally()
+    tally.observe(nil, at: 0)
+    tally.observe(nil, at: 5) // nothing reported in between: the reader was not running
+    let t = frames(&tally, from: 5.1, seconds: 2, firstFrame: 0)
+    XCTAssertEqual(tally.state(at: t), .freeRunning)
+  }
+
   func testCameraSwitchedOnWithFreeRunIsNotATake() {
     var tally = TimecodeTally()
     tally.observe(nil, at: 0, signal: false) // no picture yet

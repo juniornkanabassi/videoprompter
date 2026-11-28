@@ -19,6 +19,8 @@ public struct TimecodeTally: Equatable, Sendable {
   private var value: String?
   private var lastSeen: TimeInterval = -.infinity
   private var lastChange: TimeInterval = -.infinity
+  /// Changes since the code (re)appeared: one value alone is not a running code.
+  private var changes = 0
   private var seenStill = false
   /// The picture arrived without timecode for `missingAfter`: a code that then appears and runs is a take.
   private var seenMissing = false
@@ -29,26 +31,33 @@ public struct TimecodeTally: Equatable, Sendable {
   /// One report from the capture card: the frame's timecode, or nil when it carries none.
   /// `signal` is false when the input has no picture at all (camera off or unplugged).
   public mutating func observe(_ timecode: String?, at time: TimeInterval, signal: Bool = true) {
-    guard signal else { self = TimecodeTally(); return }
+    // No picture, or no report for a while (cable out, reader stopped): nothing earlier still holds.
+    guard signal, time - lastSeen <= Self.lostAfter || lastSeen == -.infinity else { self = TimecodeTally(); if signal { record(timecode, time) }; return }
+    record(timecode, time)
+  }
+
+  private mutating func record(_ timecode: String?, _ time: TimeInterval) {
+    lastSeen = time
     guard let timecode else {
-      let since = missingSince ?? time, sustained = seenMissing || time - since >= Self.missingAfter
-      self = TimecodeTally(); missingSince = since; seenMissing = sustained
-      lastSeen = time // a report, so the next code is no "gap"
+      // Briefly missing (a mode re-detect, one bad frame) keeps what was learnt; long enough means between takes.
+      let since = missingSince ?? time
+      missingSince = since
+      if time - since >= Self.missingAfter { seenMissing = true }
+      value = nil; changes = 0
       return
     }
     missingSince = nil
-    if time - lastSeen > Self.lostAfter { seenStill = false; seenMissing = false; lastChange = time } // back after a gap: start afresh
     if timecode != value {
+      if value != nil { changes += 1 }
       value = timecode; lastChange = time
     } else if time - lastChange >= Self.stillAfter {
       seenStill = true
     }
-    lastSeen = time
   }
 
   public func state(at time: TimeInterval) -> State {
     guard value != nil, time - lastSeen <= Self.lostAfter else { return .noTimecode }
-    let running = time - lastChange < Self.stillAfter
+    let running = changes > 0 && time - lastChange < Self.stillAfter
     if !running { return .standby }
     return seenStill || seenMissing ? .recording : .freeRunning
   }
