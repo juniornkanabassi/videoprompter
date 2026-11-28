@@ -24,14 +24,20 @@ VERSION=$(src CFBundleShortVersionString) BUILD=$(src CFBundleVersion) BETA_ID="
 [[ $TAG == v$VERSION-beta.* ]] || die "tag $TAG does not match version $VERSION"
 [[ $(git branch --show-current) == beta ]] || die "not on the beta branch"
 [[ -z $(git status --porcelain --untracked-files=all) ]] || die "the checkout is not clean"
-[[ $(git remote get-url origin) == https://github.com/juniornkanabassi/videoprompter.git ]] || die "origin is $(git remote get-url origin), not juniornkanabassi/videoprompter"
+# Fetch and every push URL (a separate pushurl would otherwise send the branch and tag elsewhere).
+for u in $(git remote get-url origin) $(git remote get-url --push --all origin); do
+  [[ $u == https://github.com/juniornkanabassi/videoprompter.git ]] || die "origin points at $u, not juniornkanabassi/videoprompter"
+done
 HEAD=$(git rev-parse HEAD)
 WORK=$(mktemp -d /private/tmp/videoprompter-beta-release.XXXXXX); trap 'rm -rf "$WORK"' EXIT
 
 print "1. Checks"
 cp "$ZIP" "$WORK/input.zip"; ZIP="$WORK/input.zip"
 # Only the app may be published: anything else in the archive refuses the run.
-EXTRA=$(/usr/bin/zipinfo -1 "$ZIP" | grep -v -e '^Video Prompter Beta\.app/' || true)
+# ditto --sequesterRsrc adds __MACOSX/ metadata for the app; nothing may climb out with "..".
+EXTRA=$(/usr/bin/zipinfo -1 "$ZIP" | grep -v -E '^(__MACOSX/)?(\._)?Video Prompter Beta\.app(/|$)' || true)
+DOTS=$(/usr/bin/zipinfo -1 "$ZIP" | grep -E '(^|/)\.\.(/|$)' || true)
+[[ -z $DOTS ]] || die "the zip holds a path with ..: ${DOTS//$'\n'/, }"
 [[ -z $EXTRA ]] || die "the zip holds more than the app: ${EXTRA//$'\n'/, }"
 /usr/bin/ditto -x -k "$ZIP" "$WORK/app"
 APP="$WORK/app/Video Prompter Beta.app"; [[ -d $APP ]] || die "no Video Prompter Beta.app in the zip"
