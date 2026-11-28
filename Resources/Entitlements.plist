@@ -3,4 +3,7 @@
 <plist version="1.0"><dict>
 <key>com.apple.security.device.camera</key><true/>
 <key>com.apple.security.device.audio-input</key><true/>
+	<!-- Blackmagic Desktop Video's DeckLink framework is signed by another team; the HDMI tally loads it at run time. -->
+	<key>com.apple.security.cs.disable-library-validation</key>
+	<true/>
 </dict></plist>
