@@ -10,9 +10,10 @@ extern "C" {
 /// the same. `timecode` is NULL when the frame carries none; `signal` is 0 when the input has no picture.
 typedef void (*dltc_callback)(void *context, const char *input, const char *timecode, int signal);
 
-/// Opens every DeckLink input whose display name is not in `excluded` (inputs the app captures itself:
-/// a DeckLink input serves one client at a time). Returns how many inputs opened, or -1 without the driver.
-int dltc_start(const char *const *excluded, int excludedCount, dltc_callback callback, void *context);
+/// Opens the one DeckLink input called `input` (as Desktop Video names it, e.g. "Cam A"). A DeckLink input
+/// serves one client at a time, so this fails while another app captures it. Returns 1 when reading,
+/// 0 when that input is missing or busy, -1 without the Desktop Video driver.
+int dltc_start(const char *input, dltc_callback callback, void *context);
 
 /// Closes every input dltc_start opened. Returns once no callback is running.
 void dltc_stop(void);

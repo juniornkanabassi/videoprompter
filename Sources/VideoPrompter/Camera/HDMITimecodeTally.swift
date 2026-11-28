@@ -5,42 +5,45 @@ import PrompterCore
 
 /// The REC tally without a USB cable: reads the timecode the camera sends over HDMI into a DeckLink.
 /// Needs the camera's time code to count up only while recording (LUMIX: Count Up "REC RUN") and its
-/// HDMI time code output on. A DeckLink input serves one client at a time, so this never holds the
-/// input the app's own camera picture uses: it lets go before the picture starts and takes the rest.
+/// HDMI time code output on. A DeckLink input serves one client at a time, so this reads only the one
+/// input named in the `lumixHDMITimecodeInput` setting (off when unset), never in a headless launch, and
+/// lets go whenever the app's own camera picture uses that input. While it reads, other apps (OBS) cannot.
 @MainActor final class HDMITimecodeTally: ObservableObject {
   static let shared = HDMITimecodeTally()
+  static let inputKey = "lumixHDMITimecodeInput"
 
   @Published private(set) var isRecording = false
   @Published private(set) var recordingSince: Date?
-  /// For `status`: which input carries timecode, its last value and what it means.
-  @Published private(set) var input: String?
   @Published private(set) var state: TimecodeTally.State = .noTimecode
 
-  private var tallies: [String: TimecodeTally] = [:]
-  private var excluded: [String] = []
-  private var running = false
-  private var started = false
+  private var tally = TimecodeTally()
+  private var appUses: String?
+  private var reading = false
+  private var lastAttempt: TimeInterval = -.infinity
   private var timer: Timer?
+  private var note = "off"
 
   /// Tests never open a capture card; agent copies only with VIDEOPROMPTER_DECKLINK_TC=1, for a hardware check.
   static var mayOpen: Bool {
     NSClassFromString("XCTestCase") == nil && (!AgentMode.isOn || ProcessInfo.processInfo.environment["VIDEOPROMPTER_DECKLINK_TC"] == "1")
   }
 
+  /// The configured DeckLink input name, for example "Cam A"; nil means the HDMI tally is off.
+  var configuredInput: String? {
+    let name = UserDefaults.standard.string(forKey: Self.inputKey)?.trimmingCharacters(in: .whitespaces)
+    return name?.isEmpty == false ? name : nil
+  }
+
   func start() {
-    guard !started, Self.mayOpen else { return }
-    started = true
-    open()
-    timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { _ in MainActor.assumeIsolated { HDMITimecodeTally.shared.evaluate() } }
+    guard timer == nil, Self.mayOpen else { return }
+    timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { _ in MainActor.assumeIsolated { HDMITimecodeTally.shared.tick() } }
   }
 
   /// The app's camera picture is about to use `deviceName` (an AVFoundation name such as "Blackmagic Cam A"),
   /// or nil when it shows nothing. Called before the picture's session starts, so the input is free in time.
   func appCamera(_ deviceName: String?) {
-    let names = deviceName.map { [Self.deckLinkName($0)] } ?? []
-    guard names != excluded else { return }
-    excluded = names // remembered even before start(), so the first open already leaves it alone
-    if started { open() }
+    appUses = deviceName.map(Self.deckLinkName)
+    if reading, appUses == configuredInput { close("left for the app's camera picture") }
   }
 
   /// AVFoundation calls a DeckLink input "Blackmagic Cam A"; the DeckLink driver calls it "Cam A".
@@ -48,53 +51,44 @@ import PrompterCore
     deviceName.hasPrefix("Blackmagic ") ? String(deviceName.dropFirst("Blackmagic ".count)) : deviceName
   }
 
-  private func open() {
-    dltc_stop()
-    tallies = [:]
-    var cStrings = excluded.map { strdup($0) }
-    defer { cStrings.forEach { free($0) } }
-    let opened = cStrings.withUnsafeMutableBufferPointer { buffer -> Int32 in
-      buffer.withMemoryRebound(to: UnsafePointer<CChar>?.self) { dltc_start($0.baseAddress, Int32($0.count), hdmiTimecodeReport, nil) }
-    }
-    running = opened > 0
-    if opened < 0 { NSLog("HDMI tally: Blackmagic Desktop Video is not installed") }
-    evaluate()
-  }
-
-  fileprivate func report(input: String, timecode: String?, signal: Bool, at time: TimeInterval) {
-    tallies[input, default: TimecodeTally()].observe(timecode, at: time, signal: signal)
-  }
-
-  /// The tally follows the input that says the most: recording beats standby beats free running.
-  private func evaluate() {
+  private func tick() {
     let now = ProcessInfo.processInfo.systemUptime
-    let ranked: [TimecodeTally.State] = [.recording, .standby, .freeRunning]
-    let best = tallies.map { (name: $0.key, state: $0.value.state(at: now)) }
-      .filter { ranked.contains($0.state) }
-      .min { ranked.firstIndex(of: $0.state)! < ranked.firstIndex(of: $1.state)! }
-    let next = best?.state ?? .noTimecode
-    if input != best?.name { input = best?.name }
+    let wanted = Headless.shared.active ? nil : configuredInput
+    if reading, wanted == nil || wanted == appUses { close(wanted == nil ? "off" : "left for the app's camera picture") }
+    // Busy (OBS has it) or missing: try again every 5 s; an attempt on a busy input changes nothing.
+    if !reading, let wanted, wanted != appUses, now - lastAttempt > 5 {
+      lastAttempt = now
+      let result = wanted.withCString { dltc_start($0, hdmiTimecodeReport, nil) }
+      reading = result == 1
+      note = result == 1 ? "reading" : result < 0 ? "Blackmagic Desktop Video is not installed" : "\(wanted) is busy or missing"
+    }
+    let next = reading ? tally.state(at: now) : .noTimecode
     if state != next { state = next }
     let recording = next == .recording
-    if recording != isRecording {
-      isRecording = recording
-      recordingSince = recording ? Date() : nil
-    }
+    if recording != isRecording { isRecording = recording; recordingSince = recording ? Date() : nil }
+  }
+
+  private func close(_ why: String) {
+    dltc_stop()
+    reading = false; tally = TimecodeTally(); note = why
+  }
+
+  fileprivate func report(timecode: String?, signal: Bool, at time: TimeInterval) {
+    guard reading else { return }
+    tally.observe(timecode, at: time, signal: signal)
   }
 
   var status: [String: Any] {
-    var result: [String: Any] = ["state": state.rawValue, "recording": isRecording, "reading": running]
-    if let input { result["input"] = input }
-    if let input, let code = tallies[input]?.timecode { result["timecode"] = code }
-    if !excluded.isEmpty { result["leftForTheAppCamera"] = excluded }
+    var result: [String: Any] = ["state": state.rawValue, "recording": isRecording, "reading": reading, "note": note]
+    result["input"] = configuredInput as Any? ?? NSNull()
+    if let code = tally.timecode { result["timecode"] = code }
     return result
   }
 }
 
 /// From a DeckLink thread: hop to the main actor with the time the frame arrived.
 private func hdmiTimecodeReport(_ context: UnsafeMutableRawPointer?, _ input: UnsafePointer<CChar>?, _ timecode: UnsafePointer<CChar>?, _ signal: Int32) {
-  guard let input else { return }
-  let name = String(cString: input), code = timecode.map { String(cString: $0) }, picture = signal != 0
+  let code = timecode.map { String(cString: $0) }, picture = signal != 0
   let time = ProcessInfo.processInfo.systemUptime
-  Task { @MainActor in HDMITimecodeTally.shared.report(input: name, timecode: code, signal: picture, at: time) }
+  Task { @MainActor in HDMITimecodeTally.shared.report(timecode: code, signal: picture, at: time) }
 }

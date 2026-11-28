@@ -47,11 +47,19 @@ final class TimecodeTallyTests: XCTestCase {
   func testCodeThatAppearsOnlyDuringATakeIsRecording() {
     var tally = TimecodeTally()
     var t: TimeInterval = 0
-    while t < 1 { tally.observe(nil, at: t); t += 1.0 / 30 } // picture, no timecode: between takes
+    while t < 1.5 { tally.observe(nil, at: t); t += 0.25 } // picture, no timecode: between takes
     t = frames(&tally, from: t, seconds: 2, firstFrame: 0)
     XCTAssertEqual(tally.state(at: t), .recording)
     tally.observe(nil, at: t)
     XCTAssertEqual(tally.state(at: t), .noTimecode, "take over: the code disappears and so does REC")
+  }
+
+  func testOneFrameWithoutTimecodeDoesNotTurnFreeRunIntoATake() {
+    var tally = TimecodeTally()
+    var t = frames(&tally, from: 0, seconds: 2, firstFrame: 0)
+    tally.observe(nil, at: t) // a single dropped or re-detected frame
+    t = frames(&tally, from: t + 1.0 / 30, seconds: 3, firstFrame: 61)
+    XCTAssertEqual(tally.state(at: t), .freeRunning)
   }
 
   func testCameraSwitchedOnWithFreeRunIsNotATake() {

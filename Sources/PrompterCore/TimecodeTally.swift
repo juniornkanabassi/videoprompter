@@ -12,13 +12,17 @@ public struct TimecodeTally: Equatable, Sendable {
   public static let lostAfter: TimeInterval = 1.5
   /// Standing still this long between frames means paused, not just the next frame (24p is 42 ms).
   public static let stillAfter: TimeInterval = 0.6
+  /// Missing this long, with the picture there, means the camera only sends it during a take. Shorter
+  /// gaps (a mode re-detect, one bad frame) say nothing.
+  public static let missingAfter: TimeInterval = 1.0
 
   private var value: String?
   private var lastSeen: TimeInterval = -.infinity
   private var lastChange: TimeInterval = -.infinity
   private var seenStill = false
-  /// The picture arrived without timecode since the camera was last lost: a code that appears and runs is a take.
+  /// The picture arrived without timecode for `missingAfter`: a code that then appears and runs is a take.
   private var seenMissing = false
+  private var missingSince: TimeInterval?
 
   public init() {}
 
@@ -26,7 +30,13 @@ public struct TimecodeTally: Equatable, Sendable {
   /// `signal` is false when the input has no picture at all (camera off or unplugged).
   public mutating func observe(_ timecode: String?, at time: TimeInterval, signal: Bool = true) {
     guard signal else { self = TimecodeTally(); return }
-    guard let timecode else { self = TimecodeTally(); seenMissing = true; lastSeen = time; return } // lastSeen: a report, so the next code is no "gap"
+    guard let timecode else {
+      let since = missingSince ?? time, sustained = seenMissing || time - since >= Self.missingAfter
+      self = TimecodeTally(); missingSince = since; seenMissing = sustained
+      lastSeen = time // a report, so the next code is no "gap"
+      return
+    }
+    missingSince = nil
     if time - lastSeen > Self.lostAfter { seenStill = false; seenMissing = false; lastChange = time } // back after a gap: start afresh
     if timecode != value {
       value = timecode; lastChange = time

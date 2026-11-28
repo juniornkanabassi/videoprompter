@@ -67,7 +67,7 @@ std::vector<Reader *> readers;
 
 }  // namespace
 
-extern "C" int dltc_start(const char *const *excluded, int excludedCount, dltc_callback callback, void *context) {
+extern "C" int dltc_start(const char *wanted, dltc_callback callback, void *context) {
   dltc_stop();
   IDeckLinkIterator *iterator = CreateDeckLinkIteratorInstance();
   if (!iterator) return -1;
@@ -76,8 +76,7 @@ extern "C" int dltc_start(const char *const *excluded, int excludedCount, dltc_c
   while (iterator->Next(&device) == S_OK) {
     CFStringRef s = nullptr;
     std::string name = device->GetDisplayName(&s) == S_OK ? text(s) : std::string();
-    bool skip = name.empty();
-    for (int i = 0; i < excludedCount && !skip; i++) skip = excluded[i] && name == excluded[i];
+    bool skip = !wanted || name != wanted;
     IDeckLinkInput *input = nullptr;
     if (!skip && device->QueryInterface(IID_IDeckLinkInput, (void **)&input) == S_OK) {
       auto *reader = new Reader(input, name, callback, context);
