@@ -11,6 +11,8 @@ import SwiftUI
 @MainActor final class Updates {
   static let shared = Updates()
   static let productionID = ControlProtocol.bundleID
+  /// The Beta updates too, from its own feed (build.sh); the Alpha never does.
+  static let updatingIDs: Set<String> = [productionID, productionID + ".beta"]
   /// Kept alive for the life of the app; nil when updates are off.
   private var controller: SPUStandardUpdaterController?
   var updater: SPUUpdater? { controller?.updater }
@@ -21,7 +23,7 @@ import SwiftUI
   /// install anything.
   func start() {
     let info = Bundle.main.infoDictionary ?? [:]
-    guard controller == nil, Bundle.main.bundleIdentifier == Self.productionID, info["SUFeedURL"] is String,
+    guard controller == nil, Self.updatingIDs.contains(Bundle.main.bundleIdentifier ?? ""), info["SUFeedURL"] is String,
       let key = info["SUPublicEDKey"] as? String, !key.isEmpty, !key.hasPrefix("REPLACE_WITH_"),
       // A test run (--data-directory) shares the production defaults domain, so it never checks or installs anything.
       !CommandLine.arguments.contains("--data-directory"), Self.isDeveloperIDSigned

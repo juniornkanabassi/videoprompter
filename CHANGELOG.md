@@ -4,6 +4,15 @@ Video Prompter's release notes for its command line and MCP interface. Earlier r
 
 ## [Unreleased]
 
+## [3.3.0] - 2026-11-28 (Beta)
+
+Maturity β. The first public Beta, a separate app ("Video Prompter Beta") beside Video Prompter with its own settings and data, updating from its own feed. Stable users are not offered it.
+
+### Added
+
+- LUMIX over USB-C (camera in PC (Tether) mode): record on the camera's own card from the presenter bar, a red REC tally on the prompter, and ISO, shutter, iris and white balance menus. CLI and MCP: `lumix status`, `lumix record on|off`, `lumix set`.
+- HDMI REC tally through a Blackmagic DeckLink, for a LUMIX whose USB-C port holds an SSD: with the camera's time code counting up only while recording (REC RUN) and sent over HDMI, the prompter shows REC. Off until the input is named (`defaults write com.juniornkanabassi.VidPrompt.beta lumixHDMITimecodeInput "Cam A"`); it gives the input up whenever Video Prompter's own camera picture uses it.
+
 ## [3.2.1] - 2026-11-27
 
 Maturity α. Installer fix only; the app, CLI and MCP interface are unchanged apart from the version number.

@@ -70,7 +70,12 @@ STATUS=$("$GIT" -C "$ROOT" status --porcelain --untracked-files=all) || { print 
 # Updates only in a Developer ID build with a real public key. Any other build has no feed, so the app starts no
 # updater and shows no Check for Updates item (Updates.swift), and can never replace itself with a release.
 PUBLIC_KEY=$(/usr/libexec/PlistBuddy -c 'Print SUPublicEDKey' "$APP/Contents/Info.plist" 2>/dev/null || true)
-if (( ! DEVELOPER_ID_AVAILABLE )) || [[ -n $CHANNEL || -z "$PUBLIC_KEY" || "$PUBLIC_KEY" == REPLACE_WITH_* ]]; then
+# The Beta updates from its own feed, kept beside its code on the public "beta" branch, so stable users never see it.
+BETA_FEED="https://raw.githubusercontent.com/juniornkanabassi/videoprompter/beta/appcast-beta.xml"
+if (( DEVELOPER_ID_AVAILABLE )) && [[ $CHANNEL == beta && -n "$PUBLIC_KEY" && "$PUBLIC_KEY" != REPLACE_WITH_* ]]; then
+  /usr/libexec/PlistBuddy -c "Set :SUFeedURL $BETA_FEED" "$APP/Contents/Info.plist"
+  print "Updates from the Beta feed $BETA_FEED"
+elif (( ! DEVELOPER_ID_AVAILABLE )) || [[ -n $CHANNEL || -z "$PUBLIC_KEY" || "$PUBLIC_KEY" == REPLACE_WITH_* ]]; then
   /usr/libexec/PlistBuddy -c "Delete :SUFeedURL" -c "Delete :SUPublicEDKey" "$APP/Contents/Info.plist"
   print "Updates off in this build (no Developer ID identity, an Alpha or Beta channel, or SUPublicEDKey is not set)"
 fi
