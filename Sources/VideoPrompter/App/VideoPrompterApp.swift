@@ -39,7 +39,7 @@ enum ScriptShortcuts {
     if !Headless.shared.active { NSApplication.shared.setActivationPolicy(AgentMode.isOn ? .accessory : .regular) }
     Headless.shared.start()
     if AgentMode.isOn { NSWindow.keepEveryWindowInvisible() }
-    Headless.shared.canQuit = { !CameraRecorder.shared.isRecording && !CameraRecorder.shared.isBusy }
+    Headless.shared.canQuit = { !CameraRecorder.shared.isRecording && !CameraRecorder.shared.isBusy && !LumixCamera.shared.isRecording && !LumixCamera.shared.isSwitching }
     Updates.shared.start()
   }
   var body: some Scene {
@@ -316,6 +316,7 @@ private struct CameraCommands: Commands {
     // Starts the control server even when no library window opens (a headless launch never shows one).
     if store == nil { store = AppStore.shared }
     IPadCameraSender.shared.startDiscovering()
+    LumixCamera.shared.start()
     NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
       if Self.deletesLineWhileTyping(event, in: NSApp.keyWindow) { return nil }
       if let presenter = NSApp.keyWindow as? PresenterPanel, presenter.handlePassageKey(event) { return nil }

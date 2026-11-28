@@ -17,6 +17,7 @@ struct PresenterView: View {
   var hasScript = true
   @ObservedObject private var camera: CameraModel
   @ObservedObject private var monitor: ReferenceMonitor
+  @ObservedObject private var lumix = LumixCamera.shared
   private let startsCamera: Bool
   private let referencePicture: NSImage?
   private let revealsCleanExit: Bool
@@ -219,6 +220,7 @@ struct PresenterView: View {
               .uiZoom(controlZoom)
           }
         }.frame(maxWidth: .infinity, maxHeight: .infinity)
+          .overlay { LumixTallyOverlay(lumix: lumix, zoom: controlZoom) }
           .accessibilityElement(children: .contain).accessibilityIdentifier("presenter-picture-region")
         if setup { Color.clear.frame(width: max(0, cardColumn - meterWidth)) }
         if micLevelVisible {
@@ -454,6 +456,8 @@ struct PresenterView: View {
       setupTransport(short: true)
     } devices: {
       callGroup()
+      // Its own wrap item, so at high zoom it moves to the next row instead of stretching the group.
+      if lumix.isConnected { BarGroup(label: "Camera recording") { LumixBarControl(lumix: lumix) } }
     } tools: {
       toolsGroup()
     } options: {
