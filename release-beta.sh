@@ -35,7 +35,7 @@ print "1. Checks"
 cp "$ZIP" "$WORK/input.zip"; ZIP="$WORK/input.zip"
 # Only the app may be published: anything else in the archive refuses the run.
 # ditto --sequesterRsrc adds __MACOSX/ metadata for the app; nothing may climb out with "..".
-EXTRA=$(/usr/bin/zipinfo -1 "$ZIP" | grep -v -E '^(__MACOSX/)?(\._)?Video Prompter Beta\.app(/|$)' || true)
+EXTRA=$(/usr/bin/zipinfo -1 "$ZIP" | grep -v -E '^__MACOSX/$|^(__MACOSX/)?(\._)?Video Prompter Beta\.app(/|$)' || true)
 DOTS=$(/usr/bin/zipinfo -1 "$ZIP" | grep -E '(^|/)\.\.(/|$)' || true)
 [[ -z $DOTS ]] || die "the zip holds a path with ..: ${DOTS//$'\n'/, }"
 [[ -z $EXTRA ]] || die "the zip holds more than the app: ${EXTRA//$'\n'/, }"
