@@ -67,6 +67,8 @@ step() { print "\n== $*"; }
 # x.y.z exactly, as checks/package-dmg.sh requires.
 EXISTS=0 TAGGED=0
 preflight=()   # read-only checks: a real run stops on any of them, a dry run lists them
+# The Beta has its own pipeline (release-beta.sh) and feed; this script publishes stable only.
+[[ $(git -C "$ROOT" branch --show-current) != beta ]] || preflight+=("this is the beta branch: publish it with release-beta.sh, never to the stable feed")
 [[ $SRC_VERSION =~ '^[0-9]+\.[0-9]+\.[0-9]+$' ]] || preflight+=("version '$SRC_VERSION' is not a release number (x.y.z); prereleases are not published")
 (( CLEAN )) || preflight+=("the source has uncommitted changes; commit them first")
 # The tag is pushed to origin and the release is made on $REPO, so they must be the same repository.

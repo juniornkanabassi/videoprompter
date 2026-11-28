@@ -30,9 +30,10 @@ import SwiftUI
     else { return }
     // A headless copy must never put an update window on screen; it starts checking once it becomes the visible app.
     deferred = Headless.shared.active
-    controller = SPUStandardUpdaterController(startingUpdater: !deferred, updaterDelegate: nil, userDriverDelegate: nil)
+    controller = SPUStandardUpdaterController(startingUpdater: !deferred, updaterDelegate: feedPin, userDriverDelegate: nil)
   }
   private var deferred = false
+  private let feedPin = FeedPin()
   /// Called when a headless copy becomes the visible app.
   func resume() {
     guard deferred, let controller else { return }
@@ -79,4 +80,10 @@ private struct CheckForUpdatesButton: View {
   init(updater: SPUUpdater) {
     updater.publisher(for: \.canCheckForUpdates).receive(on: RunLoop.main).assign(to: &$canCheck)
   }
+}
+
+/// Each channel reads only the feed built into it: a SUFeedURL left in the defaults (Sparkle prefers it) can never
+/// send the Beta to the stable feed or the stable app to the Beta's.
+private final class FeedPin: NSObject, SPUUpdaterDelegate {
+  func feedURLString(for updater: SPUUpdater) -> String? { Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") as? String }
 }
