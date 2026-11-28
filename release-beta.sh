@@ -24,11 +24,15 @@ VERSION=$(src CFBundleShortVersionString) BUILD=$(src CFBundleVersion) BETA_ID="
 [[ $TAG == v$VERSION-beta.* ]] || die "tag $TAG does not match version $VERSION"
 [[ $(git branch --show-current) == beta ]] || die "not on the beta branch"
 [[ -z $(git status --porcelain --untracked-files=all) ]] || die "the checkout is not clean"
+[[ $(git remote get-url origin) == https://github.com/juniornkanabassi/videoprompter.git ]] || die "origin is $(git remote get-url origin), not juniornkanabassi/videoprompter"
 HEAD=$(git rev-parse HEAD)
 WORK=$(mktemp -d /private/tmp/videoprompter-beta-release.XXXXXX); trap 'rm -rf "$WORK"' EXIT
 
 print "1. Checks"
 cp "$ZIP" "$WORK/input.zip"; ZIP="$WORK/input.zip"
+# Only the app may be published: anything else in the archive refuses the run.
+EXTRA=$(/usr/bin/zipinfo -1 "$ZIP" | grep -v -e '^Video Prompter Beta\.app/' || true)
+[[ -z $EXTRA ]] || die "the zip holds more than the app: ${EXTRA//$'\n'/, }"
 /usr/bin/ditto -x -k "$ZIP" "$WORK/app"
 APP="$WORK/app/Video Prompter Beta.app"; [[ -d $APP ]] || die "no Video Prompter Beta.app in the zip"
 plist() { /usr/libexec/PlistBuddy -c "Print $1" "$APP/Contents/Info.plist"; }
@@ -44,23 +48,27 @@ print "2. EdDSA signature"
 SIGN_UPDATE="$WORK/tools/artifacts/sparkle/Sparkle/bin/sign_update"
 SIG=$("$SIGN_UPDATE" --account "$ACCOUNT" -p "$ZIP") || die "sign_update failed"
 "$SIGN_UPDATE" --account "$ACCOUNT" --verify "$ZIP" "$SIG" || die "the signature did not verify"
+# What every installed Beta checks: the app's own SUPublicEDKey accepts the signature.
+KEY=$(plist SUPublicEDKey)
+"$SWIFT" - "$KEY" "$SIG" "$ZIP" <<'SWIFT' || die "the signature does not match the app's SUPublicEDKey (wrong keychain account?)"
+import CryptoKit
+import Foundation
+let a = CommandLine.arguments
+guard let key = Data(base64Encoded: a[1]), let sig = Data(base64Encoded: a[2]),
+      let pk = try? Curve25519.Signing.PublicKey(rawRepresentation: key),
+      pk.isValidSignature(sig, for: try Data(contentsOf: URL(fileURLWithPath: a[3]), options: .alwaysMapped)) else { exit(1) }
+SWIFT
 ASSET="VideoPrompterBeta_$VERSION.zip"; cp "$ZIP" "$WORK/$ASSET"
 BYTES=$(stat -f %z "$WORK/$ASSET") SHA=$(shasum -a 256 "$WORK/$ASSET" | cut -d' ' -f1)
 
-print "3. Pre-release $TAG"
-git tag -a "$TAG" -m "Video Prompter Beta $VERSION (build $BUILD)" "$HEAD"
-git push origin beta "refs/tags/$TAG"
-gh release create "$TAG" --repo "$REPO" --prerelease --title "Video Prompter Beta $VERSION (β, build $BUILD)" --notes-file "$NOTES" "$WORK/$ASSET"
-gh release download "$TAG" --repo "$REPO" --pattern "$ASSET" --dir "$WORK/check"
-[[ $(shasum -a 256 "$WORK/check/$ASSET" | cut -d' ' -f1) == $SHA ]] || die "the uploaded zip differs from the signed one"
-
-print "4. Beta feed"
+print "3. Feed (prepared and parsed before anything is public)"
 URL="https://$REPO/releases/download/$TAG/$ASSET"
-/usr/bin/python3 -I - "$ROOT/appcast-beta.xml" "$VERSION" "$BUILD" "$URL" "$BYTES" "$SIG" "$MIN_MACOS" "$NOTES" <<'PY'
+/usr/bin/python3 -I - "$ROOT/appcast-beta.xml" "$WORK/appcast-beta.xml" "$VERSION" "$BUILD" "$URL" "$BYTES" "$SIG" "$MIN_MACOS" "$NOTES" <<'PY'
 import email.utils, html, os, sys
-path, version, build, url, length, sig, min_macos, notes = sys.argv[1:]
+path, out, version, build, url, length, sig, min_macos, notes = sys.argv[1:]
 e = lambda s: html.escape(s, quote=True)
 text = open(notes, encoding="utf-8").read().replace("]]>", "]]]]><![CDATA[>")
+text = "".join(c for c in text if c in "\n\t" or ord(c) >= 32)  # XML forbids other control characters
 item = f"""    <item>
       <title>Video Prompter Beta {e(version)}</title>
       <pubDate>{email.utils.formatdate(usegmt=True)}</pubDate>
@@ -84,10 +92,24 @@ else:
 {item}  </channel>
 </rss>
 """
-open(path, "w", encoding="utf-8").write(feed)
+import xml.etree.ElementTree as ET
+ET.fromstring(feed.encode())  # the whole feed must parse before anything is published
+open(out, "w", encoding="utf-8").write(feed)
 PY
+
+
+print "4. Pre-release $TAG (draft first, checked, then published)"
+git tag -a "$TAG" -m "Video Prompter Beta $VERSION (build $BUILD)" "$HEAD"
+git push origin beta "refs/tags/$TAG"
+gh release create "$TAG" --repo "$REPO" --verify-tag --draft --prerelease --title "Video Prompter Beta $VERSION (β, build $BUILD)" --notes-file "$NOTES" "$WORK/$ASSET"
+gh release download "$TAG" --repo "$REPO" --pattern "$ASSET" --dir "$WORK/check"
+[[ $(shasum -a 256 "$WORK/check/$ASSET" | cut -d' ' -f1) == $SHA ]] || die "the uploaded zip differs from the signed one; the draft stays unpublished"
+gh release edit "$TAG" --repo "$REPO" --draft=false --prerelease
+
+print "5. Beta feed"
+cp "$WORK/appcast-beta.xml" "$ROOT/appcast-beta.xml"
 git add appcast-beta.xml
 git commit -q -m "Beta feed: $VERSION (build $BUILD)"
-git push origin beta
+git push origin beta || die "the pre-release is public but the feed push failed: run git -C ${(q)ROOT} push origin beta"
 print "Published $TAG: $URL"
 print "Feed: https://raw.githubusercontent.com/juniornkanabassi/videoprompter/beta/appcast-beta.xml"
