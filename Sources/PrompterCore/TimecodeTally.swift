@@ -47,6 +47,8 @@ public struct TimecodeTally: Equatable, Sendable {
       if time - since >= Self.stillAfter { value = nil; changes = 0 }
       return
     }
+    // Back after missing long enough to have gone: start counting changes afresh.
+    if let since = missingSince, time - since >= Self.stillAfter { value = nil; changes = 0 }
     missingSince = nil
     if timecode != value {
       if value != nil { changes += 1 }

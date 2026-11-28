@@ -90,6 +90,15 @@ final class TimecodeTallyTests: XCTestCase {
     XCTAssertEqual(tally.state(at: t), .freeRunning)
   }
 
+  func testOneNewValueAfterAGapIsNotRunning() {
+    var tally = TimecodeTally()
+    var t = still(&tally, "00:00:01:00", from: 0, seconds: 1)
+    t = frames(&tally, from: t, seconds: 1, firstFrame: 30)
+    tally.observe(nil, at: t)
+    tally.observe("00:00:09:00", at: t + 0.7) // one value after the code was gone for 0.7 s
+    XCTAssertEqual(tally.state(at: t + 0.7), .standby)
+  }
+
   func testCameraSwitchedOnWithFreeRunIsNotATake() {
     var tally = TimecodeTally()
     tally.observe(nil, at: 0, signal: false) // no picture yet
