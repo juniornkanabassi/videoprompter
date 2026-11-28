@@ -12,7 +12,9 @@ let package = Package(
     ],
     targets: [
         .target(name: "PrompterCore", path: "Sources/PrompterCore"),
-        .executableTarget(name: "VideoPrompter", dependencies: ["PrompterCore", .product(name: "Sparkle", package: "Sparkle"), .product(name: "FluidAudio", package: "FluidAudio")],
+        // HDMI timecode from a Blackmagic DeckLink, for the camera REC tally. Desktop Video is loaded at run time.
+        .target(name: "DeckLinkTimecode", path: "Sources/DeckLinkTimecode", exclude: ["sdk"], linkerSettings: [.linkedFramework("CoreFoundation")]),
+        .executableTarget(name: "VideoPrompter", dependencies: ["PrompterCore", "DeckLinkTimecode", .product(name: "Sparkle", package: "Sparkle"), .product(name: "FluidAudio", package: "FluidAudio")],
                           path: "Sources/VideoPrompter",
                           // build.sh embeds Sparkle.framework in Contents/Frameworks; a bare SwiftPM binary finds it beside itself.
                           linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks",

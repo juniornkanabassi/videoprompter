@@ -5,15 +5,18 @@ import PrompterCore
 /// It sits inside the mirrored stage, so it reads the right way round through the glass.
 struct LumixTallyOverlay: View {
   @ObservedObject var lumix: LumixCamera
+  @ObservedObject var hdmi = HDMITimecodeTally.shared
   var zoom: Double = 1
+  /// USB knows for certain; HDMI timecode is the fallback when the camera's USB-C port holds an SSD.
+  private var since: Date? { lumix.isRecording ? lumix.recordingSince : hdmi.recordingSince }
   var body: some View {
-    if lumix.isRecording {
+    if lumix.isRecording || hdmi.isRecording {
       ZStack(alignment: .topTrailing) {
         Rectangle().strokeBorder(Color.red, lineWidth: 10 * zoom)
         TimelineView(.periodic(from: .now, by: 1)) { context in
           HStack(spacing: Space.sm * zoom) {
             Circle().fill(.white).frame(width: 12 * zoom, height: 12 * zoom)
-            Text("REC " + Self.elapsed(since: lumix.recordingSince, now: context.date))
+            Text("REC " + Self.elapsed(since: since, now: context.date))
               .font(.system(size: 22 * zoom, weight: .bold).monospacedDigit())
           }
           .foregroundStyle(.white)

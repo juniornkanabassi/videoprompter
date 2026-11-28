@@ -1,0 +1,51 @@
+import XCTest
+import PrompterCore
+
+/// Synthetic HDMI timecode reports, as the DeckLink reader sends them: every frame while the code
+/// changes, every 0.25 s while it stands still.
+final class TimecodeTallyTests: XCTestCase {
+  private func frames(_ tally: inout TimecodeTally, from start: TimeInterval, seconds: Double, firstFrame: Int) -> TimeInterval {
+    var t = start, frame = firstFrame
+    while t < start + seconds { tally.observe(String(format: "00:00:%02d:%02d", frame / 30 % 60, frame % 30), at: t); frame += 1; t += 1.0 / 30 }
+    return t
+  }
+  private func still(_ tally: inout TimecodeTally, _ code: String, from start: TimeInterval, seconds: Double) -> TimeInterval {
+    var t = start
+    while t < start + seconds { tally.observe(code, at: t); t += 0.25 }
+    return t
+  }
+
+  func testRecRunTakeShowsRecordingOnlyWhileRunning() {
+    var tally = TimecodeTally()
+    var t = still(&tally, "00:00:10:00", from: 0, seconds: 2)
+    XCTAssertEqual(tally.state(at: t), .standby)
+    t = frames(&tally, from: t, seconds: 2, firstFrame: 300)
+    XCTAssertEqual(tally.state(at: t), .recording)
+    t = still(&tally, tally.timecode!, from: t, seconds: 1)
+    XCTAssertEqual(tally.state(at: t), .standby, "stopped: the code stands still again")
+  }
+
+  func testFreeRunNeverClaimsRecording() {
+    var tally = TimecodeTally()
+    let t = frames(&tally, from: 0, seconds: 10, firstFrame: 0)
+    XCTAssertEqual(tally.state(at: t), .freeRunning)
+  }
+
+  func testNoTimecodeOrSilenceShowsNothing() {
+    var tally = TimecodeTally()
+    XCTAssertEqual(tally.state(at: 0), .noTimecode)
+    var t = still(&tally, "00:00:01:00", from: 0, seconds: 1)
+    t = frames(&tally, from: t, seconds: 1, firstFrame: 30)
+    XCTAssertEqual(tally.state(at: t), .recording)
+    XCTAssertEqual(tally.state(at: t + 2), .noTimecode, "reports stopped arriving (cable out): no stale REC")
+    tally.observe(nil, at: t + 0.1)
+    XCTAssertEqual(tally.state(at: t + 0.1), .noTimecode, "a frame without timecode clears it at once")
+  }
+
+  func testAfterAGapRunningCodeMustBeSeenStillAgain() {
+    var tally = TimecodeTally()
+    var t = still(&tally, "00:00:01:00", from: 0, seconds: 1)
+    t = frames(&tally, from: t + 3, seconds: 1, firstFrame: 30) // back after 3 s, already running
+    XCTAssertEqual(tally.state(at: t), .freeRunning, "cannot tell a take from free run until it stands still once")
+  }
+}

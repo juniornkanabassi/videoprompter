@@ -769,6 +769,7 @@ import Speech
       if let value = lumix.values[setting] { result[setting.rawValue] = LumixPTP.label(setting, value) }
       if choices { result[setting.rawValue + "Choices"] = (lumix.choices[setting] ?? []).map { LumixPTP.label(setting, $0) } }
     }
+    result["hdmiTally"] = HDMITimecodeTally.shared.status
     return result
   }
   private var cameraState: [String: Any] {

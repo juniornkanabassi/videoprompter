@@ -224,6 +224,8 @@ struct CameraReconnect: Equatable {
     attachedUID = input != nil && AVCaptureDevice.authorizationStatus(for: .video) == .authorized ? uid : nil
     reconnect.selected(uid, attached: attachedUID != nil)
     let running = holders.count > 0
+    // A DeckLink input serves one client: the HDMI tally lets go of this one before the picture takes it.
+    if running { HDMITimecodeTally.shared.appCamera(device?.localizedName) }
     let exposure = self.exposure, auto = self.auto
     let probe = self.probe
     queue.async {
@@ -321,12 +323,15 @@ struct CameraReconnect: Equatable {
   private func setRunning(_ on: Bool) {
     let session = self.session
     let probe = self.probe
+    if on { HDMITimecodeTally.shared.appCamera(attachedUID.flatMap { AVCaptureDevice(uniqueID: $0)?.localizedName }) }
     queue.async {
       if on {
         if !session.inputs.isEmpty, !session.isRunning { probe.start(session) }
       } else if session.isRunning {
         session.stopRunning()
       }
+      // Stopped and the card free again: the tally may read every input.
+      if !on { Task { @MainActor in HDMITimecodeTally.shared.appCamera(nil) } }
     }
   }
 }
