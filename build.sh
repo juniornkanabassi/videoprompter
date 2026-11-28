@@ -74,6 +74,8 @@ PUBLIC_KEY=$(/usr/libexec/PlistBuddy -c 'Print SUPublicEDKey' "$APP/Contents/Inf
 BETA_FEED="https://raw.githubusercontent.com/juniornkanabassi/videoprompter/beta/appcast-beta.xml"
 if (( DEVELOPER_ID_AVAILABLE )) && [[ $CHANNEL == beta && -n "$PUBLIC_KEY" && "$PUBLIC_KEY" != REPLACE_WITH_* ]]; then
   /usr/libexec/PlistBuddy -c "Set :SUFeedURL $BETA_FEED" "$APP/Contents/Info.plist"
+  # Its own signing key (login keychain account videoprompter-beta): a Beta key can never sign a stable update.
+  /usr/libexec/PlistBuddy -c "Set :SUPublicEDKey V/MxAbzupo639UA4k5zYURorLHvTVszPFyYcabWhizU=" "$APP/Contents/Info.plist"
   print "Updates from the Beta feed $BETA_FEED"
 elif (( ! DEVELOPER_ID_AVAILABLE )) || [[ -n $CHANNEL || -z "$PUBLIC_KEY" || "$PUBLIC_KEY" == REPLACE_WITH_* ]]; then
   /usr/libexec/PlistBuddy -c "Delete :SUFeedURL" -c "Delete :SUPublicEDKey" "$APP/Contents/Info.plist"

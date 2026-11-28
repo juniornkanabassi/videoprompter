@@ -15,7 +15,7 @@ source "$ROOT/env.sh"
 git() { "$GIT" -C "$ROOT" "$@"; }
 die() { print -u2 "release-beta: $*"; exit 1; }
 REPO=github.com/juniornkanabassi/videoprompter
-ACCOUNT="${VIDEOPROMPTER_SPARKLE_ACCOUNT:-videoprompter}"
+ACCOUNT="${VIDEOPROMPTER_BETA_SPARKLE_ACCOUNT:-videoprompter-beta}"   # the Beta's own key, not the stable one
 ZIP= NOTES= TAG=
 while (( $# )); do case $1 in --zip) ZIP=$2; shift 2;; --notes) NOTES=$2; shift 2;; --tag) TAG=$2; shift 2;; *) die "unknown argument $1";; esac; done
 [[ -f $ZIP && -f $NOTES && $TAG =~ '^v[0-9]+\.[0-9]+\.[0-9]+-beta\.[0-9]+$' ]] || die "usage: --zip <zip> --notes <notes.md> --tag vX.Y.Z-beta.N"
@@ -45,6 +45,7 @@ plist() { /usr/libexec/PlistBuddy -c "Print $1" "$APP/Contents/Info.plist"; }
 [[ $(plist CFBundleIdentifier) == $BETA_ID ]] || die "bundle id is $(plist CFBundleIdentifier), not $BETA_ID"
 [[ $(plist CFBundleShortVersionString) == $VERSION && $(plist CFBundleVersion) == $BUILD ]] || die "version or build differs from the source"
 [[ $(plist VPSourceCommit) == $HEAD ]] || die "the app was built from $(plist VPSourceCommit), not HEAD $HEAD"
+[[ $(plist SUPublicEDKey) == V/MxAbzupo639UA4k5zYURorLHvTVszPFyYcabWhizU= ]] || die "the app does not carry the Beta's public key"
 FEED=$(plist SUFeedURL); [[ $FEED == https://raw.githubusercontent.com/juniornkanabassi/videoprompter/beta/appcast-beta.xml ]] || die "unexpected feed $FEED"
 /usr/bin/codesign --verify --deep --strict "$APP" && xcrun stapler validate "$APP" >/dev/null && /usr/sbin/spctl -a -t exec "$APP" || die "signature, staple or Gatekeeper check failed"
 MIN_MACOS=$(plist LSMinimumSystemVersion)
