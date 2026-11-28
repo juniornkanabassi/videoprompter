@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>Video Prompter Beta</title>
+    <item>
+      <title>Video Prompter Beta 3.3.0</title>
+      <pubDate>Sat, 28 Nov 2026 19:44:06 GMT</pubDate>
+      <sparkle:version>79</sparkle:version>
+      <sparkle:shortVersionString>3.3.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <description sparkle:format="markdown"><![CDATA[Video Prompter Beta is a separate app that sits beside Video Prompter, with its own settings and its own library. It updates from its own Beta feed, so the stable app is never offered it.
+
+**New in this Beta**
+
+- **LUMIX over USB-C.** With the camera in PC (Tether) mode, record on the camera's own card from the presenter bar, see a red REC tally on the prompter, and change ISO, shutter, iris and white balance. Also from the command line and MCP: `lumix status`, `lumix record on|off`, `lumix set`.
+- **HDMI REC tally through a Blackmagic DeckLink.** For a LUMIX whose USB-C port holds an SSD: set the camera's time code to count up only while recording (REC RUN) and turn on HDMI time code output, and the prompter shows REC when the camera records. It is off until you name the input, for example `defaults write com.juniornkanabassi.VidPrompt.beta lumixHDMITimecodeInput "Cam A"`. Needs Blackmagic Desktop Video. A DeckLink input serves one app at a time, so the tally lets go of the input whenever Video Prompter's own camera picture uses it.
+
+**Known limits**
+
+- Beta quality: tested on a LUMIX S1II and a DeckLink Quad HDMI Recorder.
+- While the tally reads an input, OBS and other apps cannot use that input.
+]]></description>
+      <enclosure url="https://github.com/juniornkanabassi/videoprompter/releases/download/v3.3.0-beta.1/VideoPrompterBeta_3.3.0.zip" length="10768800" type="application/octet-stream" sparkle:edSignature="2J5KiyRi6UxVKyzA3gor+bDxPXUHGySticsO0hLSXmfsIr6KwvHFnwv0tqQYUMJIN2kaayYzM6rQv2oIw9PsDA=="/>
+    </item>
+  </channel>
+</rss>
