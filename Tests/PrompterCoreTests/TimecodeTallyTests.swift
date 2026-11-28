@@ -39,7 +39,9 @@ final class TimecodeTallyTests: XCTestCase {
     XCTAssertEqual(tally.state(at: t), .recording)
     XCTAssertEqual(tally.state(at: t + 2), .noTimecode, "reports stopped arriving (cable out): no stale REC")
     tally.observe(nil, at: t + 0.1)
-    XCTAssertEqual(tally.state(at: t + 0.1), .noTimecode, "a frame without timecode clears it at once")
+    XCTAssertEqual(tally.state(at: t + 0.1), .recording, "one frame without timecode is a blip, REC does not blink")
+    tally.observe(nil, at: t + 0.8)
+    XCTAssertEqual(tally.state(at: t + 0.8), .noTimecode, "missing for longer: the code has gone")
     tally.observe("00:00:05:00", at: t + 0.2, signal: false)
     XCTAssertEqual(tally.state(at: t + 0.2), .noTimecode, "no picture: nothing is known")
   }
@@ -50,8 +52,8 @@ final class TimecodeTallyTests: XCTestCase {
     while t < 1.5 { tally.observe(nil, at: t); t += 0.25 } // picture, no timecode: between takes
     t = frames(&tally, from: t, seconds: 2, firstFrame: 0)
     XCTAssertEqual(tally.state(at: t), .recording)
-    tally.observe(nil, at: t)
-    XCTAssertEqual(tally.state(at: t), .noTimecode, "take over: the code disappears and so does REC")
+    tally.observe(nil, at: t); tally.observe(nil, at: t + 0.7)
+    XCTAssertEqual(tally.state(at: t + 0.7), .noTimecode, "take over: the code disappears and so does REC")
   }
 
   func testOneFrameWithoutTimecodeDoesNotTurnFreeRunIntoATake() {
@@ -67,6 +69,7 @@ final class TimecodeTallyTests: XCTestCase {
     var t = still(&tally, "00:00:01:00", from: 0, seconds: 1)
     t = frames(&tally, from: t, seconds: 1, firstFrame: 30)
     tally.observe(nil, at: t)
+    XCTAssertEqual(tally.state(at: t + 1.0 / 60), .recording, "no blink during the missing frame")
     t = frames(&tally, from: t + 1.0 / 30, seconds: 1, firstFrame: 61)
     XCTAssertEqual(tally.state(at: t), .recording)
   }

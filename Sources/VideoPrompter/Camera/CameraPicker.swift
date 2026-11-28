@@ -275,6 +275,8 @@ struct CameraPickerList: View {
 
 /// The popover's preview: one camera at a time, for the row under the pointer or the keyboard.
 @MainActor final class CameraPickerPreview: ObservableObject {
+  /// Counts dedicated previews started (not stops), so a second stop cannot cancel the HDMI tally's release.
+  private var pickerHold = 0
   enum Source: Equatable {
     case none
     /// The camera `SharedCameraSession` already has attached: a second session could not open it.
@@ -354,6 +356,7 @@ struct CameraPickerList: View {
       shared.reconfigure { CameraPreviewConnection.connect(layer, to: $0, mirrored: mirrored) }
     case .dedicated(let uid):
       let current = generation
+      pickerHold += 1
       HDMITimecodeTally.shared.pickerCamera(AVCaptureDevice(uniqueID: uid)?.localizedName) // before its session opens
       feed = makeFeed(uid, layer, mirrored) { [weak self] in
         Task { @MainActor in self?.frameArrived(current) }
@@ -384,9 +387,9 @@ struct CameraPickerList: View {
       shared.release()
       done?()
     case (.dedicated, _):
-      let ended = generation
+      let hold = pickerHold
       feed?.stop { Task { @MainActor in
-        if self.generation == ended { HDMITimecodeTally.shared.pickerCamera(nil) } // closed, and no newer preview
+        if self.pickerHold == hold { HDMITimecodeTally.shared.pickerCamera(nil) } // closed, and no newer preview started
         done?()
       } }
       feed = nil

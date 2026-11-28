@@ -43,7 +43,8 @@ public struct TimecodeTally: Equatable, Sendable {
       let since = missingSince ?? time
       missingSince = since
       if time - since >= Self.missingAfter { seenMissing = true }
-      value = nil; changes = 0
+      // A frame or two without it is a blip: the tally keeps its state rather than blink off.
+      if time - since >= Self.stillAfter { value = nil; changes = 0 }
       return
     }
     missingSince = nil

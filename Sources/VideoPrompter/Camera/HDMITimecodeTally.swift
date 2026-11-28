@@ -23,6 +23,8 @@ import PrompterCore
   /// The input actually open, which can differ from the setting after it changes.
   private var opened: String?
   private var reading: Bool { opened != nil }
+  /// Bumped on every open: reports still queued from an input just closed are dropped, not credited to the next.
+  private var session = 0
   private var lastAttempt: TimeInterval = -.infinity
   private var timer: Timer?
   private var note = "off"
@@ -75,7 +77,9 @@ import PrompterCore
     // Busy (OBS has it) or missing: try again every 5 s; an attempt on a busy input changes nothing.
     if !reading, let wanted, !blocked.contains(wanted), now - lastAttempt > 5 {
       lastAttempt = now
-      let result = wanted.withCString { dltc_start($0, hdmiTimecodeReport, nil) }
+      session += 1
+      let context = UnsafeMutableRawPointer(bitPattern: session)
+      let result = wanted.withCString { dltc_start($0, hdmiTimecodeReport, context) }
       opened = result == 1 ? wanted : nil
       note = result == 1 ? "reading" : result < 0 ? "Blackmagic Desktop Video is not installed" : "\(wanted) is busy or missing"
     }
@@ -90,8 +94,8 @@ import PrompterCore
     opened = nil; tally = TimecodeTally(); note = why
   }
 
-  fileprivate func report(timecode: String?, signal: Bool, at time: TimeInterval) {
-    guard reading else { return }
+  fileprivate func report(session from: Int, timecode: String?, signal: Bool, at time: TimeInterval) {
+    guard reading, from == session else { return }
     tally.observe(timecode, at: time, signal: signal)
   }
 
@@ -105,7 +109,7 @@ import PrompterCore
 
 /// From a DeckLink thread: hop to the main actor with the time the frame arrived.
 private func hdmiTimecodeReport(_ context: UnsafeMutableRawPointer?, _ input: UnsafePointer<CChar>?, _ timecode: UnsafePointer<CChar>?, _ signal: Int32) {
-  let code = timecode.map { String(cString: $0) }, picture = signal != 0
+  let code = timecode.map { String(cString: $0) }, picture = signal != 0, session = Int(bitPattern: context)
   let time = ProcessInfo.processInfo.systemUptime
-  Task { @MainActor in HDMITimecodeTally.shared.report(timecode: code, signal: picture, at: time) }
+  Task { @MainActor in HDMITimecodeTally.shared.report(session: session, timecode: code, signal: picture, at: time) }
 }
