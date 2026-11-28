@@ -40,6 +40,25 @@ final class TimecodeTallyTests: XCTestCase {
     XCTAssertEqual(tally.state(at: t + 2), .noTimecode, "reports stopped arriving (cable out): no stale REC")
     tally.observe(nil, at: t + 0.1)
     XCTAssertEqual(tally.state(at: t + 0.1), .noTimecode, "a frame without timecode clears it at once")
+    tally.observe("00:00:05:00", at: t + 0.2, signal: false)
+    XCTAssertEqual(tally.state(at: t + 0.2), .noTimecode, "no picture: nothing is known")
+  }
+
+  func testCodeThatAppearsOnlyDuringATakeIsRecording() {
+    var tally = TimecodeTally()
+    var t: TimeInterval = 0
+    while t < 1 { tally.observe(nil, at: t); t += 1.0 / 30 } // picture, no timecode: between takes
+    t = frames(&tally, from: t, seconds: 2, firstFrame: 0)
+    XCTAssertEqual(tally.state(at: t), .recording)
+    tally.observe(nil, at: t)
+    XCTAssertEqual(tally.state(at: t), .noTimecode, "take over: the code disappears and so does REC")
+  }
+
+  func testCameraSwitchedOnWithFreeRunIsNotATake() {
+    var tally = TimecodeTally()
+    tally.observe(nil, at: 0, signal: false) // no picture yet
+    let t = frames(&tally, from: 0.1, seconds: 3, firstFrame: 0)
+    XCTAssertEqual(tally.state(at: t), .freeRunning)
   }
 
   func testAfterAGapRunningCodeMustBeSeenStillAgain() {

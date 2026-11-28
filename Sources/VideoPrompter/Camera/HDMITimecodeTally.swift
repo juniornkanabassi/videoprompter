@@ -61,8 +61,8 @@ import PrompterCore
     evaluate()
   }
 
-  fileprivate func report(input: String, timecode: String?, at time: TimeInterval) {
-    tallies[input, default: TimecodeTally()].observe(timecode, at: time)
+  fileprivate func report(input: String, timecode: String?, signal: Bool, at time: TimeInterval) {
+    tallies[input, default: TimecodeTally()].observe(timecode, at: time, signal: signal)
   }
 
   /// The tally follows the input that says the most: recording beats standby beats free running.
@@ -94,7 +94,7 @@ import PrompterCore
 /// From a DeckLink thread: hop to the main actor with the time the frame arrived.
 private func hdmiTimecodeReport(_ context: UnsafeMutableRawPointer?, _ input: UnsafePointer<CChar>?, _ timecode: UnsafePointer<CChar>?, _ signal: Int32) {
   guard let input else { return }
-  let name = String(cString: input), code = (signal != 0 ? timecode.map { String(cString: $0) } : nil)
+  let name = String(cString: input), code = timecode.map { String(cString: $0) }, picture = signal != 0
   let time = ProcessInfo.processInfo.systemUptime
-  Task { @MainActor in HDMITimecodeTally.shared.report(input: name, timecode: code, at: time) }
+  Task { @MainActor in HDMITimecodeTally.shared.report(input: name, timecode: code, signal: picture, at: time) }
 }
