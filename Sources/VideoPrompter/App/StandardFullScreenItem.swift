@@ -19,7 +19,10 @@ import AppKit
   /// The item that sends `toggleFullScreen:`, added to the View menu when no item anywhere in `main` sends it yet.
   @discardableResult static func ensure(in main: NSMenu) -> NSMenuItem? {
     if let existing = find(in: main) { return existing }
-    guard let view = main.items.first(where: { $0.title == "View" })?.submenu else { return nil }
+    // The View menu, found by what it holds (toolbar and sidebar items), so a translated title still works.
+    let anchors = [#selector(NSWindow.toggleToolbarShown(_:)), #selector(NSSplitViewController.toggleSidebar(_:))]
+    guard let view = main.items.compactMap(\.submenu).first(where: { menu in menu.items.contains { $0.action.map(anchors.contains) ?? false } })
+      ?? main.items.first(where: { $0.title == "View" })?.submenu else { return nil }
     let item = NSMenuItem(title: "Enter Full Screen", action: action, keyEquivalent: "f")
     item.keyEquivalentModifierMask = [.control, .command]
     item.target = nil // the responder chain: the key window, as in any Mac app
