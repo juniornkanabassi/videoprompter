@@ -4,6 +4,14 @@ Video Prompter's release notes for its command line and MCP interface. Earlier r
 
 ## [Unreleased]
 
+## [3.2.2] - 2026-11-29
+
+Maturity α. The app's keyboard full screen; the CLI and MCP interface are unchanged apart from the version number.
+
+### Fixed
+
+- Full screen from the keyboard: View > Enter Full Screen (Control-Command-F, and the system's Globe-F) works again in every window, the presenter included. SwiftUI's menu rebuilds had dropped AppKit's own item, so only the green button worked.
+
 ## [3.2.1] - 2026-11-27
 
 Maturity α. Installer fix only; the app, CLI and MCP interface are unchanged apart from the version number.
