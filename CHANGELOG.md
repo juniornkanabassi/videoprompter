@@ -4,6 +4,10 @@ Video Prompter's release notes for its command line and MCP interface. Earlier r
 
 ## [Unreleased]
 
+### Fixed (3.3.0 beta 2, build 81)
+
+- Full screen from the keyboard: View > Enter Full Screen (Control-Command-F, and the system's Globe-F) works again in every window, the presenter included.
+
 ## [3.3.0] - 2026-11-28 (Beta)
 
 Maturity β. The first public Beta, a separate app ("Video Prompter Beta") beside Video Prompter with its own settings and data, updating from its own feed. Stable users are not offered it.
