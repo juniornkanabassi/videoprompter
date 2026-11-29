@@ -318,6 +318,7 @@ private struct CameraCommands: Commands {
     IPadCameraSender.shared.startDiscovering()
     LumixCamera.shared.start()
     HDMITimecodeTally.shared.start()
+    StandardFullScreenItem.keep()
     NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
       if Self.deletesLineWhileTyping(event, in: NSApp.keyWindow) { return nil }
       if let presenter = NSApp.keyWindow as? PresenterPanel, presenter.handlePassageKey(event) { return nil }
