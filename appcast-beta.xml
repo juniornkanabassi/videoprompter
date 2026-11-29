@@ -4,6 +4,18 @@
     <title>Video Prompter Beta</title>
     <item>
       <title>Video Prompter Beta 3.3.0</title>
+      <pubDate>Sun, 29 Nov 2026 19:11:57 GMT</pubDate>
+      <sparkle:version>81</sparkle:version>
+      <sparkle:shortVersionString>3.3.0</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <description sparkle:format="markdown"><![CDATA[### Fixed
+
+- Full screen from the keyboard: View > Enter Full Screen (Control-Command-F, and the Globe-F system shortcut) works again in every window, the presenter included. Before, only the green window button worked.
+]]></description>
+      <enclosure url="https://github.com/juniornkanabassi/videoprompter/releases/download/v3.3.0-beta.2/VideoPrompterBeta_3.3.0.zip" length="10771279" type="application/octet-stream" sparkle:edSignature="0LRgDdALtyTpgJm5DB/gFYMEZkm1+I9HvdQkx6w0cLklB3cUhGlxWhmFNhpieyYS7sjnfteTPDCETOtaPGPSCw=="/>
+    </item>
+    <item>
+      <title>Video Prompter Beta 3.3.0</title>
       <pubDate>Sat, 28 Nov 2026 19:44:06 GMT</pubDate>
       <sparkle:version>79</sparkle:version>
       <sparkle:shortVersionString>3.3.0</sparkle:shortVersionString>
